@@ -1,5 +1,3 @@
-import { LOCAL_AGENT_MODELS } from './connections.js';
-
 export const MODEL_CATALOG_URL = 'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json';
 export const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
 const PROVIDERS = ['openai', 'groq', 'deepseek', 'openrouter', 'typesafe'];
@@ -80,12 +78,8 @@ function validSnapshot(value) {
 }
 
 export function modelsForConnection(catalog, baseUrl, protocol = 'chat', now = Date.now()) {
-  let parsed;
-  try { parsed = new URL(baseUrl); } catch { return []; }
-  if (['127.0.0.1', 'localhost'].includes(parsed.hostname) && parsed.port === '4319') {
-    return [...LOCAL_AGENT_MODELS];
-  }
-  const provider = HOSTS[parsed.hostname];
+  let provider;
+  try { provider = HOSTS[new URL(baseUrl).hostname]; } catch { return []; }
   const mode = protocol === 'chat' ? 'chat' : 'evaluation';
   const list = (catalog?.providers?.[provider] || []).filter(row => row.mode === mode && active(row, now)).map(row => row.id);
   if (!list.length && CURATED_EVALUATION_MODELS[provider] && mode === 'evaluation') {
@@ -96,10 +90,8 @@ export function modelsForConnection(catalog, baseUrl, protocol = 'chat', now = D
 
 // Returns the call format a catalog model needs, or null when the catalog cannot tell.
 export function inferEvaluationProtocol(catalog, baseUrl, modelId) {
-  let parsed;
-  try { parsed = new URL(baseUrl); } catch { return null; }
-  if (['127.0.0.1', 'localhost'].includes(parsed.hostname) && parsed.port === '4319') return 'chat';
-  const provider = HOSTS[parsed.hostname];
+  let provider;
+  try { provider = HOSTS[new URL(baseUrl).hostname]; } catch { return null; }
   if (provider === 'typesafe') return /(^|\/)jev(?:-|$)/i.test(modelId) ? 'systemone' : null;
   const row = (catalog?.providers?.[provider] || []).find(item => item.id === modelId);
   if (!row) return null;

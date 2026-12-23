@@ -88,8 +88,6 @@ export class SettingsPanel {
   syncPresets() {
     $('llmPreset').value = Object.entries(LLM_PRESETS).find(([, preset]) => preset.baseUrl === $('llmBaseUrl').value.replace(/\/+$/, ''))?.[0] || 'custom';
     $('evaluationPreset').value = Object.entries(EVALUATION_PRESETS).find(([, preset]) => preset.baseUrl === $('evaluationBaseUrl').value.replace(/\/+$/, '') && preset.protocol === $('evaluationProtocol').value)?.[0] || 'custom';
-    if ($('llmApiKey')) $('llmApiKey').placeholder = $('llmPreset').value === 'local' ? 'Not needed (run npm run local-agents)' : 'Key for this provider';
-    if ($('evaluationApiKey')) $('evaluationApiKey').placeholder = $('evaluationPreset').value === 'local' ? 'Not needed (run npm run local-agents)' : 'Key for this provider';
     this.syncModels();
   }
 
