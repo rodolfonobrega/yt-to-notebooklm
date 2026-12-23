@@ -2,9 +2,9 @@
 
 ![yt-to-notebooklm](docs/img/hero.png)
 
-**Turn a single topic into a full research library of YouTube videos, ranked by relevance and added to NotebookLM in one click.**
+**Still searching YouTube one term at a time? What if you let an LLM search for you?**
 
-yt-to-notebooklm is a Chrome extension that searches YouTube in several languages at once, scores every candidate against your topic, and sends the best ones straight into your NotebookLM notebook as sources. No server, no Python, no build step. It runs entirely in your browser.
+Stop typing query after query, skimming clickbait, and pasting links into NotebookLM by hand. Give **yt-to-notebooklm** a topic once — it writes the search terms across multiple languages, ranks every video against what you actually want to learn, and drops the best ones straight into your notebook in one click. No server, no Python, no build step. It runs entirely in your browser.
 
 ![How yt-to-notebooklm works: topic to multilingual YouTube search, AI relevance scoring, and one-click NotebookLM import](docs/img/workflow.gif)
 
@@ -24,13 +24,13 @@ NotebookLM is excellent at answering questions about sources. yt-to-notebooklm f
 
 ---
 
-See [CHANGELOG.md](CHANGELOG.md) for release notes (latest: **1.8.2**).
+See [CHANGELOG.md](CHANGELOG.md) for release notes (latest: **2.0.0**).
 
 ---
 
 ## Install in 60 seconds
 
-1. Download `yt-to-notebooklm-1.8.2.zip` from the [latest release](https://github.com/rodolfonobrega/yt-to-notebooklm/releases/latest) and extract it to a permanent folder.
+1. Download `yt-to-notebooklm-2.0.0.zip` from the [latest release](https://github.com/rodolfonobrega/yt-to-notebooklm/releases/latest) and extract it to a permanent folder.
 2. Open `chrome://extensions` in Google Chrome.
 3. Turn on **Developer mode** and click **Load unpacked**.
 4. Select the extracted folder that contains `manifest.json`.
@@ -65,9 +65,9 @@ Each connection has its own **base URL**, **key**, and **model**, so you can mix
 | **Video evaluation** | OpenRouter Decisions, TypeSafe System One, or Chat Completions |
 | **YouTube** | Public search with no key (on by default), or the official YouTube Data API |
 
-**Presets** fill in the address, model, and format for you. Defaults are OpenAI (`gpt-5-mini`) for generation and OpenRouter (`perplexity/pplx-decider-v1.1-27b`, Decisions format) for evaluation. On OpenRouter, the generation default is `nvidia/nemotron-3-ultra-550b-a55b:free`.
+**Providers** are configured once and reused for both search generation and video evaluation (Gemini, OpenAI, Anthropic, OpenRouter, Groq, DeepSeek, TypeSafe, or any local/custom server).
 
-**Model lists** are loaded automatically. OpenRouter's list comes from its own models endpoint. Other providers use the LiteLLM catalog. Choosing a model from the list also sets its call format. You can still type any model name yourself.
+**Model lists** are loaded live directly from each provider API (cached for 1 hour). OpenRouter and TypeSafe decision models (including `~` aliases like `~typesafe/jev-latest`) are fetched live from OpenRouter's public `output_modalities=decisions` endpoint with no API key required. You can still type any model name yourself.
 
 **Test connections** runs one real call per service, so you know each part works before you search. It uses the values in the fields, even before you save. Any check that already passed and has unchanged settings is skipped, so repeat tests cost nothing. Failed checks are always retried. Model calls may use credits.
 
