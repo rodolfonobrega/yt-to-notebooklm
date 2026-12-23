@@ -1,6 +1,14 @@
 # Changelog
 
-All notable changes to TubeLess for NotebookLM are documented in this file.
+All notable changes to yt-to-notebooklm are documented in this file.
+
+## 2.0.0
+
+- **Renamed from TubeLess to `yt-to-notebooklm`** with a new fused YouTube + NotebookLM icon (`assets/icon-{16,32,48,128}.png`) and `settingsVersion: 3`.
+- **Reusable providers manager.** Configure each provider once (name, base URL, API key) and reuse it across search generation and video evaluation. Fresh installs start empty with quick-add preset chips (Gemini, OpenAI, Anthropic, OpenRouter, Groq, DeepSeek, Custom) instead of pre-populated keyless providers.
+- **Live model fetching for every provider.** Gemini, Anthropic, OpenAI, Groq, DeepSeek, and local servers (Ollama, LM Studio, custom) load their models directly from the provider API (cached for 1 hour). OpenRouter and TypeSafe decision models (including `~` aliases such as `~typesafe/jev-latest`) are fetched live from OpenRouter's public `output_modalities=decisions` endpoint with no API key required.
+- **Graphite Command Deck redesign.** Replaced the old navy palette with pure graphite surfaces, hairline borders, crisp SVG icons across all 5 settings steps and the live 4-step search progress stepper (`Queries`, `YouTube`, `Captions`, `Scoring`), and proper destructive red styling on remove/clear actions.
+- **Unified language picker.** Removed the duplicate comma-separated languages field and standardized language names in English with inline custom code add.
 
 ## 1.8.2
 
