@@ -533,9 +533,12 @@ export class SettingsPanel {
     if (!this.providers.length) return;
     await Promise.all(this.providers.map(async provider => {
       if (!this.models.isLiveStale(provider)) return;
-      let isOpenRouter = false;
-      try { isOpenRouter = new URL(provider.baseUrl).hostname === 'openrouter.ai'; } catch { /* ignore */ }
-      const permitted = isOpenRouter || await hasOriginPermission(originPattern(provider.baseUrl));
+      let isPublicCatalog = false;
+      try {
+        const host = new URL(provider.baseUrl).hostname;
+        isPublicCatalog = host === 'openrouter.ai' || host === 'api.typesafe.ai';
+      } catch { /* ignore */ }
+      const permitted = isPublicCatalog || await hasOriginPermission(originPattern(provider.baseUrl));
       if (permitted) await this.loadProviderModels(provider, { autoSelect: true });
     }));
   }

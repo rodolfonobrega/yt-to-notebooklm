@@ -265,3 +265,46 @@ test('ModelCatalog.refreshProvider caches live models and removes them on delete
   await service.removeProviderCache('gemini');
   assert.equal(service.getLiveModels(provider, 'chat'), null);
 });
+
+test('fetchLiveProviderModels fetches OpenRouter and TypeSafe decision models live without hardcoded stale IDs', async () => {
+  const openrouter = await fetchLiveProviderModels(
+    { id: 'openrouter', baseUrl: 'https://openrouter.ai/api/v1', apiKey: '' },
+    {
+      now: () => now,
+      fetchImpl: async url => {
+        const modality = new URL(url).searchParams.get('output_modalities');
+        const data = modality === 'decisions'
+          ? [
+              { id: 'typesafe/jev-1.16', architecture: { output_modalities: ['decisions'] } },
+              { id: '~typesafe/jev-latest', architecture: { output_modalities: ['decisions'] } },
+              { id: 'perplexity/pplx-decider-v1.3:free', architecture: { output_modalities: ['decisions'] } }
+            ]
+          : [{ id: 'google/gemini-2.5-flash', architecture: { output_modalities: ['text'] } }];
+        return new Response(JSON.stringify({ data }));
+      }
+    }
+  );
+  assert.equal(openrouter.live, true);
+  assert.deepEqual(openrouter.evaluation, ['~typesafe/jev-latest', 'perplexity/pplx-decider-v1.3:free', 'typesafe/jev-1.16']);
+  assert.equal(openrouter.evaluation.includes('perplexity/pplx-decider-v1.1-27b'), false);
+
+  const typesafe = await fetchLiveProviderModels(
+    { id: 'typesafe', baseUrl: 'https://api.typesafe.ai', apiKey: '' },
+    {
+      now: () => now,
+      fetchImpl: async url => {
+        assert.equal(url, 'https://openrouter.ai/api/v1/models?output_modalities=decisions');
+        return new Response(JSON.stringify({
+          data: [
+            { id: 'typesafe/jev-1.16', architecture: { output_modalities: ['decisions'] } },
+            { id: 'typesafe/jev-1.14', architecture: { output_modalities: ['decisions'] } },
+            { id: '~typesafe/jev-latest', architecture: { output_modalities: ['decisions'] } },
+            { id: 'google/gemini-decision-2', architecture: { output_modalities: ['decisions'] } }
+          ]
+        }));
+      }
+    }
+  );
+  assert.equal(typesafe.live, true);
+  assert.deepEqual(typesafe.evaluation, ['jev-1.14', 'jev-1.16', 'jev-latest']);
+});
