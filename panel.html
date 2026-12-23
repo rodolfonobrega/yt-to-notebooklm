@@ -28,6 +28,22 @@
       <section id="researchView" class="view">
         <div class="search-header">
           <div class="hero">
+            <div class="hero-visual" aria-hidden="true">
+              <svg viewBox="0 0 220 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="2" y="10" width="48" height="36" rx="10" fill="#e62117"/>
+                <polygon points="21,20 34,28 21,36" fill="#ffffff"/>
+                <path d="M58 28h28" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4"/>
+                <path d="M82 22l6 6-6 6" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <rect x="94" y="12" width="44" height="32" rx="8" fill="#182032" stroke="#3b82f6" stroke-width="1.5"/>
+                <circle cx="116" cy="28" r="9" stroke="#93c5fd" stroke-width="1.5"/>
+                <path d="M107 28h18M116 19a13 13 0 0 1 0 18M116 19a13 13 0 0 0 0 18" stroke="#93c5fd" stroke-width="1.2"/>
+                <path d="M146 28h24" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4"/>
+                <path d="M166 22l6 6-6 6" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M178 42a20 20 0 0 1 40 0" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
+                <path d="M184 42a14 14 0 0 1 28 0" stroke="#60a5fa" stroke-width="3.6" stroke-linecap="round"/>
+                <path d="M190 42a8 8 0 0 1 16 0" stroke="#a5b4fc" stroke-width="3.2" stroke-linecap="round"/>
+              </svg>
+            </div>
             <h1>Search videos</h1>
             <p>Find YouTube sources across languages and send the best matches to NotebookLM.</p>
           </div>
@@ -57,7 +73,11 @@
           <fieldset id="languagePicker" class="language-picker" aria-describedby="languageHint">
             <legend>Search languages</legend>
             <div id="languageOptions" class="language-options"></div>
-            <p id="languageHint" class="field-hint">Select 1 to 20 languages.</p>
+            <div class="language-add-row">
+              <input id="customLanguageInput" type="text" maxlength="8" spellcheck="false" placeholder="Add code (e.g. ko, ru, ar)" aria-label="Add custom language code">
+              <button id="addLanguageButton" class="secondary-button" type="button">Add</button>
+            </div>
+            <p id="languageHint" class="field-hint">Select at least 1 language (up to 20 with custom codes).</p>
           </fieldset>
           <div class="search-footer">
             <div class="save-option-wrap">
@@ -143,8 +163,7 @@
             <div id="youtubeKeyField" class="hidden"><label for="youtubeKey">YouTube key</label><div class="password-wrap"><input id="youtubeKey" type="password" autocomplete="off" placeholder="AIza..."><button type="button" data-reveal="youtubeKey" aria-label="Check the start and end of the key" title="Check the start and end of the key"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div id="youtubeKeyPreview" class="key-preview hidden" aria-live="polite"></div></div>
             <label class="check-row"><input id="captionedOnly" type="checkbox"><span><strong>Only videos with captions</strong><small>Recommended for NotebookLM.</small></span></label>
           </div>
-          <div class="form-group"><div class="group-heading"><span class="group-number">05</span><div><h2>Search scope</h2><p>Adjust the languages and the number of videos.</p></div></div>
-            <label for="languages">Languages <span class="label-hint">codes separated by commas</span></label><input id="languages" type="text" spellcheck="false" placeholder="pt,en,es">
+          <div class="form-group"><div class="group-heading"><span class="group-number">05</span><div><h2>Search scope</h2><p>Adjust how many terms and videos are evaluated per round.</p></div></div>
             <div class="field-grid"><div><label for="termsPerLanguage">Terms per language</label><input id="termsPerLanguage" type="number" min="1" max="20"></div><div><label for="resultsPerTerm">Videos per term</label><input id="resultsPerTerm" type="number" min="1" max="50"></div></div>
             <label for="maxEvaluations">Maximum videos evaluated per round</label><input id="maxEvaluations" type="number" min="1" max="1000" required><p class="field-hint">Up to 1,000 videos per round, depending on the results found.</p>
             <label for="evaluationConcurrency">Simultaneous evaluations</label><input id="evaluationConcurrency" type="number" min="1" max="32" required><p class="field-hint">From 1 to 32 parallel calls. Adjust to your provider's limits.</p>

@@ -187,7 +187,7 @@ function fillSettings() {
 }
 
 function readSettings() {
-  return settingsPanel.read();
+  return settingsPanel.read(state.settings.languages);
 }
 
 function updateSetup() {
@@ -571,9 +571,30 @@ function installEvents() {
     const languages = [...$('languageOptions').querySelectorAll('input:checked')].map(input => input.value);
     if (state.controller || !languages.length || languages.length > 20) { renderLanguageChoices(); return; }
     state.settings = { ...state.settings, languages: languages.join(',') };
-    $('languages').value = state.settings.languages;
+    settingsPanel.languages = state.settings.languages;
     updateLanguageControls();
     persistSettings().catch(error => showMessage(`Could not save the languages: ${error.message}`));
+  });
+  const addCustomLanguage = () => {
+    const input = $('customLanguageInput');
+    if (!input || state.controller) return;
+    const codes = parseLanguages(input.value);
+    if (!codes.length) {
+      showMessage('Enter a valid language code like ko, ru, ar, or zh-br.');
+      return;
+    }
+    const merged = [...new Set([...parseLanguages(state.settings.languages), ...codes])].slice(0, 20);
+    merged.forEach(code => languageChoices.add(code));
+    state.settings = { ...state.settings, languages: merged.join(',') };
+    settingsPanel.languages = state.settings.languages;
+    input.value = '';
+    renderLanguageChoices();
+    persistSettings().catch(error => showMessage(`Could not save the languages: ${error.message}`));
+    showMessage('');
+  };
+  $('addLanguageButton')?.addEventListener('click', addCustomLanguage);
+  $('customLanguageInput')?.addEventListener('keydown', event => {
+    if (event.key === 'Enter') { event.preventDefault(); addCustomLanguage(); }
   });
   settingsPanel.install();
   $('settingsForm').addEventListener('submit', async event => {
@@ -584,7 +605,6 @@ function installEvents() {
       state.settings = settings;
       state.settings.languages = parseLanguages(settings.languages).join(',');
       await persistSettings();
-      $('languages').value = state.settings.languages;
       renderLanguageChoices();
       showSettingsError('');
       updateSetup();

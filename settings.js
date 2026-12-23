@@ -4,7 +4,7 @@ import { PROVIDER_PRESETS, ensureProviders, applyProvidersToSettings, resolvePro
 import { testConnections } from './core/diagnostics.js';
 import { ModelCatalog, modelsForConnection, inferEvaluationProtocol, modelStatus } from './core/models.js';
 
-const fields = ['expansionModel', 'evaluationProtocol', 'jevModel', 'youtubeMode', 'youtubeKey', 'languages', 'termsPerLanguage', 'resultsPerTerm', 'maxEvaluations', 'evaluationConcurrency', 'threshold', 'captionedOnly'];
+const fields = ['expansionModel', 'evaluationProtocol', 'jevModel', 'youtubeMode', 'youtubeKey', 'termsPerLanguage', 'resultsPerTerm', 'maxEvaluations', 'evaluationConcurrency', 'threshold', 'captionedOnly'];
 const $ = id => document.getElementById(id);
 
 export function requestApiPermissions(settings) {
@@ -58,6 +58,7 @@ export class SettingsPanel {
     this.llmProviderId = '';
     this.evaluationProviderId = '';
     this.editingProviderId = null;
+    this.languages = 'pt,en';
   }
 
   getProvider(id) {
@@ -75,6 +76,8 @@ export class SettingsPanel {
     this.providers = migrated.providers;
     this.llmProviderId = migrated.llmProviderId;
     this.evaluationProviderId = migrated.evaluationProviderId;
+    this.editingProviderId = null;
+    this.languages = settings.languages || 'pt,en';
     this.closeEditor();
 
     for (const field of fields) {
@@ -96,9 +99,24 @@ export class SettingsPanel {
     const list = $('providerList');
     if (!list) return;
     list.replaceChildren();
+    const COLORS = {
+      openai: '#10a37f',
+      openrouter: '#6366f1',
+      anthropic: '#d97757',
+      gemini: '#4285f4',
+      groq: '#f55036',
+      deepseek: '#4d6bfe',
+      typesafe: '#0ea5e9',
+      custom: '#94a3b8'
+    };
     for (const provider of this.providers) {
       const row = document.createElement('div');
       row.className = 'provider-row';
+
+      const dot = document.createElement('span');
+      dot.className = 'provider-dot';
+      dot.style.setProperty('--dot-color', COLORS[provider.preset] || COLORS.custom);
+      dot.setAttribute('aria-hidden', 'true');
 
       const meta = document.createElement('div');
       meta.className = 'provider-meta';
@@ -109,6 +127,10 @@ export class SettingsPanel {
       try { host = new URL(provider.baseUrl).hostname; } catch { /* keep raw */ }
       sub.textContent = host;
       meta.append(title, sub);
+
+      const left = document.createElement('div');
+      left.className = 'provider-left';
+      left.append(dot, meta);
 
       const actions = document.createElement('div');
       actions.className = 'provider-actions';
@@ -134,7 +156,7 @@ export class SettingsPanel {
       removeBtn.addEventListener('click', () => this.removeProvider(provider.id));
 
       actions.append(badge, editBtn, removeBtn);
-      row.append(meta, actions);
+      row.append(left, actions);
       list.append(row);
     }
   }
@@ -194,7 +216,9 @@ export class SettingsPanel {
         this.providers.push(saved);
       }
 
-      this.closeEditor();
+      this.editingProviderId = null;
+    this.languages = settings.languages || 'pt,en';
+    this.closeEditor();
       this.renderProviders();
       this.syncProviderSelects();
       this.syncModels();
@@ -228,10 +252,11 @@ export class SettingsPanel {
     });
   }
 
-  read() {
+  read(currentLanguages) {
     const raw = Object.fromEntries(fields.filter(field => $(field)).map(field => [field, $(field).type === 'checkbox' ? $(field).checked : $(field).value]));
+    raw.languages = currentLanguages || this.languages || 'pt,en';
     if (!this.providers.length) throw new Error('Add at least one provider.');
-    if (!parseLanguages(raw.languages).length) throw new Error('Enter at least one valid language, such as pt,en.');
+    if (!parseLanguages(raw.languages).length) throw new Error('Select at least one search language.');
     if (!raw.expansionModel.trim() || /(^|\/)jev(?:-|$)/i.test(raw.expansionModel.trim())) throw new Error('Enter a chat model to generate searches.');
     if (!raw.jevModel.trim()) throw new Error('Enter the evaluation model.');
     const combined = applyProvidersToSettings(raw, this.providers, this.llmProviderId, this.evaluationProviderId);
