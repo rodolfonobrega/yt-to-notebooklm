@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { isNewerVersion, pickZipAsset, checkForUpdate, LATEST_RELEASE_URL } from '../core/update.js';
 
 const release = (tag, assets) => ({ tag_name: tag, assets });
-const zip = (version, url = `https://github.com/rodolfonobrega/yt-to-notebooklm/releases/download/v${version}/TubeLess-${version}.zip`) => ({ name: `TubeLess-${version}.zip`, browser_download_url: url });
+const zip = (version, url = `https://github.com/rodolfonobrega/yt-to-notebooklm/releases/download/v${version}/yt-to-notebooklm-${version}.zip`) => ({ name: `yt-to-notebooklm-${version}.zip`, browser_download_url: url });
 
 test('versions compare by number, not text', () => {
   assert.equal(isNewerVersion('1.10.0', '1.9.0'), true);
@@ -14,9 +14,9 @@ test('versions compare by number, not text', () => {
 });
 
 test('the zip is taken only when it is named for the tag and comes from this repository', () => {
-  assert.deepEqual(pickZipAsset(release('v1.8.1', [zip('1.8.1')])), { version: '1.8.1', name: 'TubeLess-1.8.1.zip', url: 'https://github.com/rodolfonobrega/yt-to-notebooklm/releases/download/v1.8.1/TubeLess-1.8.1.zip' });
+  assert.deepEqual(pickZipAsset(release('v1.8.1', [zip('1.8.1')])), { version: '1.8.1', name: 'yt-to-notebooklm-1.8.1.zip', url: 'https://github.com/rodolfonobrega/yt-to-notebooklm/releases/download/v1.8.1/yt-to-notebooklm-1.8.1.zip' });
   assert.equal(pickZipAsset(release('v1.8.1', [zip('1.8.0')])), null);
-  assert.equal(pickZipAsset(release('v1.8.1', [zip('1.8.1', 'https://evil.example/TubeLess-1.8.1.zip')])), null);
+  assert.equal(pickZipAsset(release('v1.8.1', [zip('1.8.1', 'https://evil.example/yt-to-notebooklm-1.8.1.zip')])), null);
   assert.equal(pickZipAsset(release('', [])), null);
 });
 

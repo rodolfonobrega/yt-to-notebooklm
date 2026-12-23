@@ -380,7 +380,7 @@ function updateDock() {
 }
 
 async function pingTab(tabId) {
-  try { return (await chrome.tabs.sendMessage(tabId, { type: 'TUBELESS_PING' }))?.ok === true; }
+  try { return (await chrome.tabs.sendMessage(tabId, { type: 'YT_NB_PING' }))?.ok === true; }
   catch { return false; }
 }
 
@@ -440,7 +440,7 @@ async function sendToNotebook(tabId, videos, notebookUrl) {
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       return await chrome.tabs.sendMessage(tabId, {
-        type: 'TUBELESS_IMPORT_BATCH',
+        type: 'YT_NB_IMPORT_BATCH',
         notebookUrl,
         videos: videos.map(video => ({ url: videoUrl(video.id), title: video.title }))
       });
@@ -646,7 +646,7 @@ function installEvents() {
     try {
       const tab = findNotebookTab(await chrome.tabs.query({}), state.importQueue);
       if (!tab) throw new Error('Open the destination notebook before confirming the review.');
-      const response = await chrome.tabs.sendMessage(tab.id, { type: 'TUBELESS_IMPORT_REVIEW', url: videoUrl(uncertain.id), ...(confirmed ? { confirmed: true } : { retry: true }) });
+      const response = await chrome.tabs.sendMessage(tab.id, { type: 'YT_NB_IMPORT_REVIEW', url: videoUrl(uncertain.id), ...(confirmed ? { confirmed: true } : { retry: true }) });
       if (response?.status !== 'ok') throw new Error(response?.message || 'The notebook did not confirm the review. Reload the tab and try again.');
       state.importQueue = confirmed ? markImportConfirmed(state.importQueue, uncertain.id) : { ...state.importQueue, failures: state.importQueue.failures.filter(item => item.id !== uncertain.id) };
       await chrome.storage.local.set({ importQueue: state.importQueue });
@@ -710,8 +710,8 @@ function showUpdateNotice(asset) {
   availableUpdate = asset;
   $('updateNotice').classList.toggle('hidden', !asset);
   if (!asset) return;
-  $('updateTitle').textContent = `TubeLess ${asset.version} is available`;
-  $('updateDetail').textContent = `You have ${chrome.runtime.getManifest().version}. Download the zip, extract it into this same folder (replacing the files), then reload TubeLess at chrome://extensions.`;
+  $('updateTitle').textContent = `yt-to-notebooklm ${asset.version} is available`;
+  $('updateDetail').textContent = `You have ${chrome.runtime.getManifest().version}. Download the zip, extract it into this same folder (replacing the files), then reload yt-to-notebooklm at chrome://extensions.`;
 }
 
 // The manual button always asks GitHub, ignoring the daily cache.

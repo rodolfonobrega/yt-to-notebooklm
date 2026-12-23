@@ -4,23 +4,23 @@
 
 **Turn a single topic into a full research library of YouTube videos, ranked by relevance and added to NotebookLM in one click.**
 
-TubeLess is a Chrome extension that searches YouTube in several languages at once, scores every candidate against your topic, and sends the best ones straight into your NotebookLM notebook as sources. No server, no Python, no build step. It runs entirely in your browser.
+yt-to-notebooklm is a Chrome extension that searches YouTube in several languages at once, scores every candidate against your topic, and sends the best ones straight into your NotebookLM notebook as sources. No server, no Python, no build step. It runs entirely in your browser.
 
-![How TubeLess works: topic to multilingual YouTube search, AI relevance scoring, and one-click NotebookLM import](docs/img/workflow.gif)
+![How yt-to-notebooklm works: topic to multilingual YouTube search, AI relevance scoring, and one-click NotebookLM import](docs/img/workflow.gif)
 
-NotebookLM is excellent at answering questions about sources. TubeLess finds the sources for you, so you spend your time on the research itself.
+NotebookLM is excellent at answering questions about sources. yt-to-notebooklm finds the sources for you, so you spend your time on the research itself.
 
 ---
 
-## Why TubeLess
+## Why yt-to-notebooklm
 
-- **Search in many languages at once.** TubeLess writes search terms in each language you pick (up to 20), so you reach videos a single-language search would miss.
+- **Search in many languages at once.** yt-to-notebooklm writes search terms in each language you pick (up to 20), so you reach videos a single-language search would miss.
 - **Relevance, not guesswork.** Every candidate is scored by an AI evaluator against your topic. The list is sorted from most to least relevant, and the strong matches come pre-selected.
-- **One click into NotebookLM.** Pick your videos, click **Add sources**, and TubeLess pastes the links into your notebook and confirms each source on the page.
+- **One click into NotebookLM.** Pick your videos, click **Add sources**, and yt-to-notebooklm pastes the links into your notebook and confirms each source on the page.
 - **Nothing gets lost.** Searches are saved in your local history. Interrupted imports can be resumed, and nothing is marked as added until NotebookLM confirms it.
 - **Keep the models you want.** Use OpenAI, Groq, DeepSeek, OpenRouter, or any compatible service. Generation and evaluation use separate providers and keys.
-- **Designed to save you money.** Connection tests skip checks that already passed, and TubeLess sets the right call format for each model automatically.
-- **Private by design.** Your keys stay in your Chrome profile. There is no TubeLess server and no telemetry.
+- **Designed to save you money.** Connection tests skip checks that already passed, and yt-to-notebooklm sets the right call format for each model automatically.
+- **Private by design.** Your keys stay in your Chrome profile. There is no yt-to-notebooklm server and no telemetry.
 
 ---
 
@@ -30,11 +30,11 @@ See [CHANGELOG.md](CHANGELOG.md) for release notes (latest: **1.8.2**).
 
 ## Install in 60 seconds
 
-1. Download `TubeLess-1.8.2.zip` from the [latest release](https://github.com/rodolfonobrega/yt-to-notebooklm/releases/latest) and extract it to a permanent folder.
+1. Download `yt-to-notebooklm-1.8.2.zip` from the [latest release](https://github.com/rodolfonobrega/yt-to-notebooklm/releases/latest) and extract it to a permanent folder.
 2. Open `chrome://extensions` in Google Chrome.
 3. Turn on **Developer mode** and click **Load unpacked**.
 4. Select the extracted folder that contains `manifest.json`.
-5. Pin TubeLess to your toolbar and click it to open the side panel.
+5. Pin yt-to-notebooklm to your toolbar and click it to open the side panel.
 
 You can also clone this repository and load its root folder as an unpacked extension. No dependencies to install.
 
@@ -78,11 +78,11 @@ For Jev, choose **Decisions** on OpenRouter (`https://openrouter.ai/api/alpha`) 
 ## Searching and adding sources
 
 1. **Pick your languages** under the topic box. Keep between one and five. Custom codes you save in Settings also appear.
-2. **Search.** TubeLess varies the terms for each language, searches YouTube, removes duplicates, and evaluates the candidates.
+2. **Search.** yt-to-notebooklm varies the terms for each language, searches YouTube, removes duplicates, and evaluates the candidates.
 3. **Review.** Results are ranked from most to least relevant. Strong matches are pre-selected.
 4. **Refine.** Deselect what you don't want, or use **Select all**. **Copy selected links** copies one URL per line, in relevance order.
 5. **Keep going.** **Continue searching** adds new terms and new videos for the same topic. Your earlier choices are kept.
-6. **Add to NotebookLM.** Open a notebook in Chrome, choose it as the destination, and click **Add sources**. TubeLess pastes the links in one batch and confirms each source on the page.
+6. **Add to NotebookLM.** Open a notebook in Chrome, choose it as the destination, and click **Add sources**. yt-to-notebooklm pastes the links in one batch and confirms each source on the page.
 
 **Good to know:**
 
@@ -98,7 +98,7 @@ For Jev, choose **Decisions** on OpenRouter (`https://openrouter.ai/api/alpha`) 
 - Connection tests store only a SHA-256 hash of your keys to recognize unchanged settings. The keys themselves are not saved in that record.
 - Your topic and video metadata go to the search and evaluation services you configured. Only the URLs you select are added to your notebook.
 - The model catalog downloads without credentials, and no key is sent to it.
-- TubeLess has no servers and no telemetry of its own.
+- yt-to-notebooklm has no servers and no telemetry of its own.
 
 Note that Chrome's local storage is not an encrypted vault.
 
@@ -110,15 +110,15 @@ Note that Chrome's local storage is not an encrypted vault.
 
 **Evaluation.** The evaluator scores each video on its title, description, channel, date, and transcript when available. The score is a fast screening aid, not a guarantee of quality. Failed evaluations never approve a source.
 
-**Adding sources.** TubeLess uses the controls on the NotebookLM page. If NotebookLM changes its layout, the evaluator can help locate the right control. Only the control's label and type are sent for that, never your notebook's content.
+**Adding sources.** yt-to-notebooklm uses the controls on the NotebookLM page. If NotebookLM changes its layout, the evaluator can help locate the right control. Only the control's label and type are sent for that, never your notebook's content.
 
-**Limits.** Public search depends on YouTube's pages. Bot checks, consent screens, or layout changes can stop a search, and TubeLess reports the reason clearly.
+**Limits.** Public search depends on YouTube's pages. Bot checks, consent screens, or layout changes can stop a search, and yt-to-notebooklm reports the reason clearly.
 
 ---
 
 ## Development and tests
 
-TubeLess is plain JavaScript with no runtime dependencies.
+yt-to-notebooklm is plain JavaScript with no runtime dependencies.
 
 Live tests use a `.env` file in the project folder. The scripts never print your keys. Copy `.env.example` and fill in the values you need.
 

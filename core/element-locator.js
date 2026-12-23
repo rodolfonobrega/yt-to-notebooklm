@@ -1,4 +1,5 @@
 import { SECRET_PATTERN } from './connections.js';
+import { parseNotebookUrl } from './search.js';
 
 // The model can select observed IDs. It cannot return selectors or executable code.
 export const LOCATOR_ACTIONS = Object.freeze({
@@ -53,10 +54,7 @@ export function readElementDecision(data, candidates) {
 
 export function validNotebookSender(sender, extensionId) {
   if (sender?.id !== extensionId || sender?.frameId !== 0 || !Number.isInteger(sender?.tab?.id)) return false;
-  try {
-    const url = new URL(sender.url);
-    return url.protocol === 'https:' && ['notebook.google.com', 'notebooklm.google.com'].includes(url.hostname) && /^\/notebook\/[\w-]+\/?$/.test(url.pathname);
-  } catch { return false; }
+  return Boolean(parseNotebookUrl(sender.url));
 }
 
 export function sanitizeLocatorDescriptor(input) {

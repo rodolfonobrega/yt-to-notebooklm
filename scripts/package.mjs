@@ -70,6 +70,6 @@ end.writeUInt32LE(offset, 16);
 const archive = Buffer.concat([...local, directory, end]);
 const dist = resolve(root, 'dist');
 mkdirSync(dist, { recursive: true });
-const output = resolve(dist, `TubeLess-${manifest.version}.zip`);
+const output = resolve(dist, `yt-to-notebooklm-${manifest.version}.zip`);
 writeFileSync(output, archive);
 console.log(`Package created: ${output} (${names.length} files, ${archive.length} bytes). No .env, tests, or browser profiles included.`);

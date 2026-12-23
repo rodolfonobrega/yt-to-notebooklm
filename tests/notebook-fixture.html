@@ -37,7 +37,7 @@
     };
     modal.append(choice);
   };
-  setTimeout(() => listener?.({ type: 'TUBELESS_IMPORT', url: 'https://www.youtube.com/watch?v=abc12345678', title }, null, result => {
+  setTimeout(() => listener?.({ type: 'YT_NB_IMPORT', url: 'https://www.youtube.com/watch?v=abc12345678', title }, null, result => {
     document.querySelector('#testResult').textContent = JSON.stringify({ result, sourceCount: document.querySelectorAll('.source-item').length });
   }), 100);
 </script>

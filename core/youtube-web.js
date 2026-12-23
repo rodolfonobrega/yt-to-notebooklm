@@ -329,12 +329,12 @@ export async function searchYouTubeWeb(term, settings = {}, fetchImpl = fetch, s
         throw error;
       }
       if (attempt < maxAttempts) {
-        console.warn(`[TubeLess YouTube Web] Attempt ${attempt}/${maxAttempts} failed for "${term.query}": ${error.message}. Waiting to retry...`);
+        console.warn(`[yt-to-notebooklm YouTube Web] Attempt ${attempt}/${maxAttempts} failed for "${term.query}": ${error.message}. Waiting to retry...`);
         const delay = attempt * 300;
         await new Promise(resolve => setTimeout(resolve, delay));
         signal?.throwIfAborted();
       } else {
-        console.error(`[TubeLess YouTube Web] Final failure after ${maxAttempts} attempts for "${term.query}": ${error.message}`);
+        console.error(`[yt-to-notebooklm YouTube Web] Final failure after ${maxAttempts} attempts for "${term.query}": ${error.message}`);
       }
     }
   }

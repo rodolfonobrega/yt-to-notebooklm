@@ -1,7 +1,9 @@
 import { normalizeBaseUrl, LLM_PRESETS, EVALUATION_PRESETS } from './connections.js';
 
+export const VIDEO_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
+
 export const DEFAULT_SETTINGS = Object.freeze({
-  settingsVersion: 2,
+  settingsVersion: 3,
   llmBaseUrl: LLM_PRESETS.openai.baseUrl,
   llmApiKey: '',
   evaluationBaseUrl: EVALUATION_PRESETS.openrouter.baseUrl,
@@ -33,7 +35,7 @@ export function normalizeSettings(raw = {}) {
   const rawJev = String(raw.jevModel ?? '').trim();
   const jevModel = !rawJev || (raw.settingsVersion === 2 && rawJev === 'typesafe/jev-1.13')
     ? DEFAULT_SETTINGS.jevModel
-    : (rawJev || DEFAULT_SETTINGS.jevModel);
+    : rawJev;
   return {
     settingsVersion: 3,
     llmBaseUrl: normalizeBaseUrl(raw.llmBaseUrl || (legacy ? LLM_PRESETS.openrouter.baseUrl : value.llmBaseUrl)),
@@ -82,7 +84,7 @@ export function normalizeTerms(raw, languages, perLanguage, fallback) {
 export function uniqueVideos(videos) {
   const byId = new Map();
   for (const video of videos) {
-    if (!/^[a-zA-Z0-9_-]{11}$/.test(video?.id || '')) continue;
+    if (!VIDEO_ID_PATTERN.test(video?.id || '')) continue;
     const existing = byId.get(video.id);
     if (existing) {
       if (video.foundBy && !existing.foundBy.includes(video.foundBy)) existing.foundBy.push(video.foundBy);
@@ -119,6 +121,6 @@ export function isNotebookSite(input) {
 }
 
 export function videoUrl(id) {
-  if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) throw new Error('Invalid video ID');
+  if (!VIDEO_ID_PATTERN.test(id)) throw new Error('Invalid video ID');
   return `https://www.youtube.com/watch?v=${id}`;
 }

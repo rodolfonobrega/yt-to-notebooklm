@@ -12,7 +12,7 @@ test('the location proxy does not deliver credentials and denies invalid origins
   const { api } = apiFixture();
   let called = 0;
   const handle = createNotebookLocatorHandler(api, async (action, candidates, settings) => { called++; assert.equal(settings.evaluationApiKey, 'fake-evaluator'); return candidates[0].id; });
-  const message = { type: 'TUBELESS_LOCATE_ELEMENT', action: 'submit', candidates: [{ id: 'e0', kind: 'button', label: 'Inserir', tag: 'button' }] };
+  const message = { type: 'YT_NB_LOCATE_ELEMENT', action: 'submit', candidates: [{ id: 'e0', kind: 'button', label: 'Inserir', tag: 'button' }] };
   assert.deepEqual(await handle(message, sender), { ok: true, id: 'e0' });
   assert.equal((await handle(message, { ...sender, url: 'https://evil.example/' })).ok, false);
   assert.equal((await createNotebookLocatorHandler(apiFixture(false).api, async () => { called++; })(message, sender)).ok, false);
@@ -22,7 +22,7 @@ test('the location proxy does not deliver credentials and denies invalid origins
 test('cache stores only descriptors and keeps scope per domain and language', async () => {
   const { api, store } = apiFixture();
   const handle = createNotebookLocatorHandler(api);
-  const put = { type: 'TUBELESS_LOCATOR_CACHE', op: 'put', locale: 'pt-BR', entries: { submit: { tag: 'button', kind: 'button', label: 'Finalizar', value: 'PRIVATE', selector: 'body', apiKey: 'PRIVATE' } } };
+  const put = { type: 'YT_NB_LOCATOR_CACHE', op: 'put', locale: 'pt-BR', entries: { submit: { tag: 'button', kind: 'button', label: 'Finalizar', value: 'PRIVATE', selector: 'body', apiKey: 'PRIVATE' } } };
   assert.equal((await handle(put, sender)).ok, true);
   const get = { type: put.type, op: 'get', locale: put.locale };
   const read = await handle(get, sender);
@@ -36,7 +36,7 @@ test('cache stores only descriptors and keeps scope per domain and language', as
 test('provider errors never return the keys to the content', async () => {
   const { api } = apiFixture();
   const handle = createNotebookLocatorHandler(api, async () => { throw new Error('fake-evaluator fake-generator'); });
-  const result = await handle({ type: 'TUBELESS_LOCATE_ELEMENT', action: 'submit', candidates: [{ id: 'e0', tag: 'button', kind: 'button', label: 'Adicionar' }] }, sender);
+  const result = await handle({ type: 'YT_NB_LOCATE_ELEMENT', action: 'submit', candidates: [{ id: 'e0', tag: 'button', kind: 'button', label: 'Adicionar' }] }, sender);
   assert.equal(result.ok, false);
   assert.equal(result.message.includes('fake-evaluator'), false);
   assert.equal(result.message.includes('fake-generator'), false);
@@ -52,7 +52,7 @@ test('the worker locator aborts a slow call before the Chrome service worker lif
       signal.addEventListener('abort', () => { aborted = true; clearTimeout(timer); reject(signal.reason); }, { once: true });
     });
   }, { timeoutMs: 10 });
-  const result = await handle({ type: 'TUBELESS_LOCATE_ELEMENT', action: 'submit', candidates: [{ id: 'e0', tag: 'button', kind: 'button', label: 'Adicionar' }] }, sender);
+  const result = await handle({ type: 'YT_NB_LOCATE_ELEMENT', action: 'submit', candidates: [{ id: 'e0', tag: 'button', kind: 'button', label: 'Adicionar' }] }, sender);
   assert.equal(result.ok, false);
   assert.equal(aborted, true);
 });

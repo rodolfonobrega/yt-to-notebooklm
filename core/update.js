@@ -19,7 +19,7 @@ export function isNewerVersion(latest, current) {
 // The release zip must be the one named for its tag, and must come from this repository's releases.
 export function pickZipAsset(release) {
   const version = String(release?.tag_name || '').replace(/^v/, '');
-  const name = `TubeLess-${version}.zip`;
+  const name = `yt-to-notebooklm-${version}.zip`;
   const asset = (release?.assets || []).find(item => item?.name === name);
   if (!version || !asset || !String(asset.browser_download_url || '').startsWith(DOWNLOAD_PREFIX)) return null;
   return { version, name, url: asset.browser_download_url };

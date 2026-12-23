@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "TubeLess for NotebookLM",
+  "name": "yt-to-notebooklm",
   "version": "1.8.2",
   "description": "Search for videos and add the selected ones to your notebook.",
   "minimum_chrome_version": "116",
@@ -23,7 +23,7 @@
   ],
   "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
   "background": { "service_worker": "background.js", "type": "module" },
-  "action": { "default_title": "Open TubeLess", "default_icon": { "16": "assets/icon-16.png", "32": "assets/icon-32.png" } },
+  "action": { "default_title": "Open yt-to-notebooklm", "default_icon": { "16": "assets/icon-16.png", "32": "assets/icon-32.png" } },
   "side_panel": { "default_path": "panel.html" },
   "content_scripts": [
     {

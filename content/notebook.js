@@ -1,6 +1,6 @@
 (() => {
-  if (globalThis.__tubelessNotebookLoaded) return;
-  globalThis.__tubelessNotebookLoaded = true;
+  if (globalThis.__ytToNotebookLmLoaded) return;
+  globalThis.__ytToNotebookLmLoaded = true;
   const LABELS = {
     add: /^(add (a |new )?sources?|adicionar (uma |nova )?fontes?|agregar fuentes?|ajouter (une |des )?sources?|quellen hinzuf[uü]gen)$/i,
     youtube: /\byoutube\b/i,
@@ -106,7 +106,7 @@
     const candidates = descriptors.map(({ tag, role, label: name, placeholder, formControlName }, index) => {
       return { id: `e${index}`, kind, tag, role, label: name, placeholder, formControlName };
     });
-    const response = await message({ type: 'TUBELESS_LOCATE_ELEMENT', action, candidates });
+    const response = await message({ type: 'YT_NB_LOCATE_ELEMENT', action, candidates });
     if (!response?.ok) throw layoutError(response?.message || 'Could not identify the notebook control.');
     const index = candidates.findIndex(candidate => candidate.id === response.id);
     const target = elements[index];
@@ -191,7 +191,7 @@
       additions.forEach(video => outcomes.set(video.id, { id: video.id, status: pending.has(`${destinationPath}:${video.id}`) ? 'uncertain' : 'error', message: 'There are sources from the previous send without confirmation. Review the pending items before retrying.' }));
       return result();
     }
-    const saved = await message({ type: 'TUBELESS_LOCATOR_CACHE', op: 'get', locale: locale() });
+    const saved = await message({ type: 'YT_NB_LOCATOR_CACHE', op: 'get', locale: locale() });
     assertDestination();
     const cache = saved?.ok ? saved.cache || {} : {};
     const found = {};
@@ -252,7 +252,7 @@
     }, additions.length > 1 ? 90000 : 45000);
     if ([...outcomes.values()].some(outcome => outcome.status === 'imported')) {
       // Save only descriptors of controls used by a successful, visibly confirmed import.
-      await message({ type: 'TUBELESS_LOCATOR_CACHE', op: 'put', locale: locale(), entries: found });
+      await message({ type: 'YT_NB_LOCATOR_CACHE', op: 'put', locale: locale(), entries: found });
     }
     transactions.forEach(transaction => {
       if (!outcomes.has(transaction.id)) outcomes.set(transaction.id, { id: transaction.id, status: 'uncertain', message: unconfirmedMessage });
@@ -262,11 +262,11 @@
 
   let queue = Promise.resolve();
   chrome.runtime.onMessage.addListener((request, _sender, respond) => {
-    if (request?.type === 'TUBELESS_PING') {
+    if (request?.type === 'YT_NB_PING') {
       respond({ ok: true, path: location.pathname });
       return false;
     }
-    if (request?.type === 'TUBELESS_IMPORT_REVIEW') {
+    if (request?.type === 'YT_NB_IMPORT_REVIEW') {
       const entry = [...pending].find(([, transaction]) => transaction.url === request.url && transaction.path === location.pathname);
       if (!entry) { respond({ status: 'ok' }); return false; }
       if (request.confirmed === true || request.retry === true && !busy()) {
@@ -275,8 +275,8 @@
       } else respond({ status: 'error', message: 'Insertion is still in progress. Wait for the notebook dialog.' });
       return false;
     }
-    if (!['TUBELESS_IMPORT', 'TUBELESS_IMPORT_BATCH'].includes(request?.type)) return false;
-    const batch = request.type === 'TUBELESS_IMPORT_BATCH';
+    if (!['YT_NB_IMPORT', 'YT_NB_IMPORT_BATCH'].includes(request?.type)) return false;
+    const batch = request.type === 'YT_NB_IMPORT_BATCH';
     const input = batch ? request.videos : [{ url: request.url, title: request.title }];
     queue = queue.catch(() => {}).then(() => importVideos(input, request.notebookUrl));
     queue.then(outcomes => respond(batch ? { status: 'batch', outcomes } : outcomes[0]), error => respond({ status: [...pending.values()].some(transaction => transaction.path === location.pathname) ? 'uncertain' : 'error', reason: error.reason, message: error?.message || 'Import failed.' }));
