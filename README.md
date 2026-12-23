@@ -1,6 +1,6 @@
-# TubeLess for NotebookLM
+# yt-to-notebooklm
 
-![TubeLess for NotebookLM](docs/img/hero.png)
+![yt-to-notebooklm](docs/img/hero.png)
 
 **Turn a single topic into a full research library of YouTube videos, ranked by relevance and added to NotebookLM in one click.**
 
@@ -30,7 +30,7 @@ See [CHANGELOG.md](CHANGELOG.md) for release notes (latest: **1.8.2**).
 
 ## Install in 60 seconds
 
-1. Download `TubeLess-1.8.2.zip` from the [latest release](https://github.com/rodolfonobrega/tubeless-notebooklm/releases/latest) and extract it to a permanent folder.
+1. Download `TubeLess-1.8.2.zip` from the [latest release](https://github.com/rodolfonobrega/yt-to-notebooklm/releases/latest) and extract it to a permanent folder.
 2. Open `chrome://extensions` in Google Chrome.
 3. Turn on **Developer mode** and click **Load unpacked**.
 4. Select the extracted folder that contains `manifest.json`.
