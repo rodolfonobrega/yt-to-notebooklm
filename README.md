@@ -1,8 +1,12 @@
 # TubeLess for NotebookLM
 
+![TubeLess for NotebookLM](docs/img/hero.png)
+
 **Turn a single topic into a full research library of YouTube videos, ranked by relevance and added to NotebookLM in one click.**
 
 TubeLess is a Chrome extension that searches YouTube in several languages at once, scores every candidate against your topic, and sends the best ones straight into your NotebookLM notebook as sources. No server, no Python, no build step. It runs entirely in your browser.
+
+![How TubeLess works: topic to multilingual YouTube search, AI relevance scoring, and one-click NotebookLM import](docs/img/workflow.gif)
 
 NotebookLM is excellent at answering questions about sources. TubeLess finds the sources for you, so you spend your time on the research itself.
 
