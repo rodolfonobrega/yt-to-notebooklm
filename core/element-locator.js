@@ -1,3 +1,5 @@
+import { SECRET_PATTERN } from './connections.js';
+
 // The model can select observed IDs. It cannot return selectors or executable code.
 export const LOCATOR_ACTIONS = Object.freeze({
   add: 'Open the dialog for adding sources to this NotebookLM notebook. Do not open a source, chat, note, search, settings or delete anything.',
@@ -8,7 +10,7 @@ export const LOCATOR_ACTIONS = Object.freeze({
 });
 
 const text = (value, max = 140) => String(value || '').replace(/\s+/g, ' ').trim().slice(0, max)
-  .replace(/\b(?:sk|gsk)-[A-Za-z0-9_-]{8,}/g, '[redacted]');
+  .replace(SECRET_PATTERN, '[redacted]');
 
 export function sanitizeCandidates(action, input) {
   if (!LOCATOR_ACTIONS[action] || !Array.isArray(input) || !input.length || input.length > 60) throw new Error('Invalid control list.');

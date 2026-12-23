@@ -1,5 +1,5 @@
 // Checks the public GitHub releases of this project. Nothing is sent to GitHub besides the request itself.
-export const REPOSITORY = 'rodolfonobrega/tubeless-notebooklm';
+export const REPOSITORY = 'rodolfonobrega/yt-to-notebooklm';
 export const LATEST_RELEASE_URL = `https://api.github.com/repos/${REPOSITORY}/releases/latest`;
 const DOWNLOAD_PREFIX = `https://github.com/${REPOSITORY}/releases/download/`;
 

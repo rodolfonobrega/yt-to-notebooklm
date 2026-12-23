@@ -1,5 +1,5 @@
 import { normalizeSettings, parseLanguages, videoUrl } from './search.js';
-import { endpointUrl, sanitizeError } from './connections.js';
+import { endpointUrl, isLocalHostname, sanitizeError } from './connections.js';
 import { freshSearchTerms } from './continuation.js';
 import { buildElementDecision, readElementDecision, sanitizeCandidates } from './element-locator.js';
 
@@ -9,7 +9,12 @@ const isModelGone = (status, message) => status === 410 || ([400, 404, 422].incl
 
 async function readJson(response, service, secrets = [], model = '') {
   let data;
-  try { data = await response.json(); } catch { throw new Error(`${service}: response is not valid JSON`); }
+  try { data = await response.json(); }
+  catch {
+    const error = new Error(sanitizeError(`${service}: response is not valid JSON (HTTP ${response.status})`, secrets));
+    error.status = response.status;
+    throw error;
+  }
   if (!response.ok) {
     const message = data?.error?.message || data?.error?.errors?.[0]?.reason || response.statusText || `HTTP ${response.status}`;
     const error = new Error(sanitizeError(`${service}: ${message}`, secrets));
@@ -33,7 +38,7 @@ function parseJsonContent(content) {
 const resolveSettings = settings => ({ ...normalizeSettings(settings), languageList: settings.languageList || parseLanguages(settings.languages || 'pt,en') });
 
 async function requestJson(url, body, key, service, fetchImpl, signal) {
-  if (!key && !['localhost', '127.0.0.1'].includes(new URL(url).hostname)) throw new Error(`${service}: enter the access key.`);
+  if (!key && !isLocalHostname(new URL(url).hostname)) throw new Error(`${service}: enter the access key.`);
   const timeout = AbortSignal.timeout(60000);
   const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   try {
@@ -89,16 +94,24 @@ export function recencyCutoff(topic, now = new Date()) {
   return cutoff.toISOString();
 }
 
-export function checkRecencyConstraint(topic, video) {
+function sleep(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) { reject(signal.reason || new DOMException('Aborted', 'AbortError')); return; }
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve(); }, ms);
+    const onAbort = () => { clearTimeout(timer); reject(signal.reason || new DOMException('Aborted', 'AbortError')); };
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+const evaluationEndpoint = protocol => (protocol === 'systemone' ? 'v1/systemone' : 'decisions');
+
+export function checkRecencyConstraint(topic, video, now = new Date()) {
   if (!topic || !video?.publishedAt) return { restricted: false, allowed: true };
-  const topicText = String(topic).toLowerCase();
-  const hasRecency = RECENCY_TOPIC.test(topicText);
-  if (!hasRecency) return { restricted: false, allowed: true };
+  const cutoff = recencyCutoff(topic, now);
+  if (!cutoff) return { restricted: false, allowed: true };
   const pubDate = new Date(video.publishedAt);
   if (isNaN(pubDate.getTime())) return { restricted: true, allowed: true };
-  const now = new Date();
-  const diffMonths = (now.getFullYear() - pubDate.getFullYear()) * 12 + (now.getMonth() - pubDate.getMonth());
-  return { restricted: true, allowed: diffMonths <= 18, diffMonths };
+  return { restricted: true, allowed: pubDate.getTime() >= Date.parse(cutoff) };
 }
 
 export async function expandQueries(topic, settings, fetchImpl = fetch, signal, context = {}) {
@@ -225,8 +238,7 @@ export async function assessVideo(topic, video, settings, fetchImpl = fetch, sig
         const answer = await chatCompletion(settings.evaluationBaseUrl, settings.evaluationApiKey, settings.jevModel, prompt, 'Video evaluation', fetchImpl, signal);
         decision = readDecision({ answers: { relevant: { type: 'noul', noul: answer?.probability ?? answer?.noul ?? answer?.score ?? answer?.relevance } } }, settings.threshold);
       } else {
-        const path = settings.evaluationProtocol === 'systemone' ? 'v1/systemone' : 'decisions';
-        const data = await requestJson(endpointUrl(settings.evaluationBaseUrl, path), buildDecisionRequest(topic, video, settings.jevModel), settings.evaluationApiKey, 'Video evaluation', fetchImpl, signal);
+        const data = await requestJson(endpointUrl(settings.evaluationBaseUrl, evaluationEndpoint(settings.evaluationProtocol)), buildDecisionRequest(topic, video, settings.jevModel), settings.evaluationApiKey, 'Video evaluation', fetchImpl, signal);
         decision = readDecision(data, settings.threshold);
       }
       const recency = checkRecencyConstraint(topic, video);
@@ -237,10 +249,11 @@ export async function assessVideo(topic, video, settings, fetchImpl = fetch, sig
     } catch (error) {
       if (error.name === 'AbortError' || signal?.aborted) throw error;
       lastError = error;
-      const isRetryable = /429|rate limit|quota|temporar|timeout|took too long|busy|overloaded|502|503/i.test(error.message);
+      if (error.code === 'MODEL_UNAVAILABLE') break;
+      const isRetryable = [429, 500, 502, 503, 504].includes(error.status)
+        || /429|rate limit|quota|temporar|timeout|took too long|busy|overloaded|502|503|504/i.test(error.message);
       if (isRetryable && attempt < maxAttempts) {
-        const delay = attempt * 1200;
-        await new Promise(resolve => setTimeout(resolve, delay));
+        await sleep(attempt * 1200, signal);
       } else {
         break;
       }
@@ -260,7 +273,6 @@ export async function selectNotebookElement(action, candidates, settings, fetchI
       'Control location', fetchImpl, signal);
     return readElementDecision({ answers: { target: { type: 'choice', choice: answer?.choice, confidence: answer?.confidence } } }, candidates);
   }
-  const path = settings.evaluationProtocol === 'systemone' ? 'v1/systemone' : 'decisions';
-  const data = await requestJson(endpointUrl(settings.evaluationBaseUrl, path), request, settings.evaluationApiKey, 'Control location', fetchImpl, signal);
+  const data = await requestJson(endpointUrl(settings.evaluationBaseUrl, evaluationEndpoint(settings.evaluationProtocol)), request, settings.evaluationApiKey, 'Control location', fetchImpl, signal);
   return readElementDecision(data, candidates);
 }

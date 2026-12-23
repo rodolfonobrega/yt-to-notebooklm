@@ -17,11 +17,14 @@ export const EVALUATION_PRESETS = Object.freeze({
   deepseek: { baseUrl: LLM_PRESETS.deepseek.baseUrl, protocol: 'chat', model: LLM_PRESETS.deepseek.model }
 });
 
+export const SECRET_PATTERN = /\b(?:sk-(?:ant-|or-v1-|proj-)?|gsk_|AIza)[a-zA-Z0-9_-]{12,}\b/g;
+export const isLocalHostname = hostname => hostname === 'localhost' || hostname === '127.0.0.1';
+
 export function normalizeBaseUrl(input) {
   let url;
   try { url = new URL(String(input || '').trim()); }
   catch { throw new Error('Enter a valid base URL.'); }
-  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname))) {
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && isLocalHostname(url.hostname))) {
     throw new Error('Use HTTPS or a local address on localhost/127.0.0.1.');
   }
   if (url.username || url.password) throw new Error('The base URL cannot contain credentials.');
@@ -47,7 +50,7 @@ export function requiredApiOrigins(settings) {
 export function sanitizeError(message, secrets = []) {
   let text = String(message || 'The request could not be completed.');
   for (const secret of secrets) if (secret) text = text.split(secret).join('[hidden]');
-  return text.replace(/\b(?:sk-(?:ant-|or-v1-|proj-)?|gsk_|AIza)[a-zA-Z0-9_-]{12,}\b/g, '[hidden]').slice(0, 400);
+  return text.replace(SECRET_PATTERN, '[hidden]').slice(0, 400);
 }
 
 export function maskSecretKey(key) {

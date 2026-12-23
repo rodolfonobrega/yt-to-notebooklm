@@ -41,7 +41,8 @@ export function createHistoryEntry(result, selectedVideoIds = []) {
 
 export function addHistoryEntry(history = [], entry, limit = MAX_HISTORY_ITEMS) {
   const current = Array.isArray(history) ? history : [];
-  const filtered = current.filter(item => item.id !== entry.id && item.topic.toLowerCase() !== entry.topic.toLowerCase());
+  const targetTopic = String(entry?.topic || '').toLowerCase();
+  const filtered = current.filter(item => item.id !== entry.id && String(item?.topic || '').toLowerCase() !== targetTopic);
   return [entry, ...filtered].slice(0, limit);
 }
 
