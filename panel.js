@@ -14,7 +14,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 let selectionWrite = Promise.resolve();
 let settingsWrite = Promise.resolve();
 const languageChoices = new Set(['pt', 'en', 'es', 'fr', 'de', 'it', 'ja', 'zh']);
-const languageNames = new Intl.DisplayNames(['pt-BR'], { type: 'language' });
+const languageNames = new Intl.DisplayNames(['en'], { type: 'language' });
 
 function persistSettings() {
   const settings = { ...state.settings };
