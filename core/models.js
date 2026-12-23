@@ -1,7 +1,15 @@
 export const MODEL_CATALOG_URL = 'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json';
 export const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
 const PROVIDERS = ['openai', 'groq', 'deepseek', 'openrouter', 'typesafe'];
-const HOSTS = { 'api.openai.com': 'openai', 'api.groq.com': 'groq', 'api.deepseek.com': 'deepseek', 'openrouter.ai': 'openrouter', 'api.typesafe.ai': 'typesafe' };
+const HOSTS = {
+  'api.openai.com': 'openai',
+  'api.anthropic.com': 'anthropic',
+  'generativelanguage.googleapis.com': 'gemini',
+  'api.groq.com': 'groq',
+  'api.deepseek.com': 'deepseek',
+  'openrouter.ai': 'openrouter',
+  'api.typesafe.ai': 'typesafe'
+};
 const DAY = 86400000;
 const MAX_BYTES = 8 * 1024 * 1024;
 const validId = id => typeof id === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._:/+-]{0,199}$/.test(id) && !id.startsWith('ft:');
@@ -13,6 +21,11 @@ export const CURATED_DECISIONS_MODELS = Object.freeze([
   'openai/gpt-6-luna-decisions',
   'typesafe/jev-1.13'
 ]);
+
+export const CURATED_CHAT_MODELS = Object.freeze({
+  anthropic: ['claude-haiku-4-5', 'claude-sonnet-4-5', 'claude-opus-4-5'],
+  gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash']
+});
 
 export const CURATED_EVALUATION_MODELS = Object.freeze({
   openrouter: CURATED_DECISIONS_MODELS,
@@ -82,6 +95,9 @@ export function modelsForConnection(catalog, baseUrl, protocol = 'chat', now = D
   try { provider = HOSTS[new URL(baseUrl).hostname]; } catch { return []; }
   const mode = protocol === 'chat' ? 'chat' : 'evaluation';
   const list = (catalog?.providers?.[provider] || []).filter(row => row.mode === mode && active(row, now)).map(row => row.id);
+  if (!list.length && mode === 'chat' && CURATED_CHAT_MODELS[provider]) {
+    return [...CURATED_CHAT_MODELS[provider]];
+  }
   if (!list.length && CURATED_EVALUATION_MODELS[provider] && mode === 'evaluation') {
     return [...CURATED_EVALUATION_MODELS[provider]];
   }
