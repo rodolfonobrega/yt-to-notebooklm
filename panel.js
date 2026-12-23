@@ -8,7 +8,7 @@ import { mergeDiscoveryResults, selectionForResult, selectionAfterContinuation, 
 import { createHistoryEntry, addHistoryEntry, removeHistoryEntry, findHistoryEntry } from './core/history.js';
 
 const $ = id => document.getElementById(id);
-const state = { settings: { ...DEFAULT_SETTINGS }, result: null, selected: new Set(), filter: 'approved', controller: null, importing: false, reviewing: false, importQueue: null, history: [] };
+const state = { settings: { ...DEFAULT_SETTINGS }, result: null, selected: new Set(), activeId: null, filter: 'approved', controller: null, importing: false, reviewing: false, importQueue: null, history: [] };
 const settingsPanel = new SettingsPanel();
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 let selectionWrite = Promise.resolve();
@@ -216,40 +216,87 @@ function renderTerms(terms) {
   }
 }
 
+function renderPreview(video) {
+  const pane = $('previewPane');
+  if (!pane) return;
+  if (!video) {
+    pane.replaceChildren(element('div', 'empty-results', 'Select a video to inspect its relevance and details.'));
+    return;
+  }
+  const img = element('img', 'preview-thumb');
+  img.src = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+  img.alt = '';
+  const title = element('h3', 'preview-title', video.title);
+  const date = video.publishedAt ? new Date(video.publishedAt).toLocaleDateString('en-US') : '';
+  const meta = element('div', 'preview-meta', [video.channel, date, video.transcript ? 'Transcript available' : 'Video details'].filter(Boolean).join(' · '));
+  const scoreRow = element('div', 'preview-score');
+  const scoreLabel = element('span', '', 'AI relevance');
+  const scoreVal = element('span', `score-pill ${video.status}`, video.status === 'error' ? '—' : `${Math.round(video.probability * 100)}`);
+  scoreRow.append(scoreLabel, scoreVal);
+  const actions = element('div', 'preview-actions');
+  const toggleBtn = element('button', 'primary-button', state.selected.has(video.id) ? 'Selected' : 'Select source');
+  toggleBtn.type = 'button';
+  toggleBtn.addEventListener('click', () => {
+    if (state.importQueue || state.importing || state.controller) return;
+    if (state.selected.has(video.id)) state.selected.delete(video.id); else state.selected.add(video.id);
+    updateDock();
+    renderResults();
+    persistSelection().catch(error => showMessage(error.message));
+  });
+  const watch = element('a', 'secondary-button', 'Open on YouTube');
+  watch.href = videoUrl(video.id);
+  watch.target = '_blank';
+  watch.rel = 'noopener noreferrer';
+  actions.append(toggleBtn, watch);
+  pane.replaceChildren(img, title, meta, scoreRow, actions);
+}
+
 function renderVideo(video) {
-  const card = element('article', `video-card${state.selected.has(video.id) ? ' selected' : ''}`);
+  const isActive = state.activeId === video.id;
+  const card = element('article', `video-card${state.selected.has(video.id) ? ' selected' : ''}${isActive ? ' active' : ''}`);
+  card.dataset.videoId = video.id;
   const top = element('div', 'video-top');
+  const thumbWrap = element('div', 'thumb-wrap');
   const image = element('img', 'thumbnail');
   image.src = `https://i.ytimg.com/vi/${video.id}/mqdefault.jpg`;
   image.alt = '';
   image.loading = 'lazy';
+  thumbWrap.append(image);
   const info = element('div', 'video-info');
   const title = element('h3', '', video.title);
   const date = video.publishedAt ? new Date(video.publishedAt).toLocaleDateString('en-US') : '';
-  info.append(title, element('div', 'video-meta', [video.channel, date].filter(Boolean).join(' • ')));
-  top.append(image, info);
+  info.append(title, element('div', 'video-meta', [video.channel, date].filter(Boolean).join(' · ')));
+  const scoreBadge = element('span', `score-pill ${video.status}`, video.status === 'error' ? '—' : String(Math.round(video.probability * 100)));
+  scoreBadge.title = video.status === 'error' ? 'Not evaluated' : `${Math.round(video.probability * 100)}% relevant`;
+  top.append(thumbWrap, info, scoreBadge);
   const bottom = element('div', 'video-bottom');
   const checkbox = element('input', 'select-video');
   checkbox.type = 'checkbox';
   checkbox.checked = state.selected.has(video.id);
   checkbox.disabled = Boolean(state.importQueue) || state.importing || Boolean(state.controller);
   checkbox.setAttribute('aria-label', `Select ${video.title}`);
+  checkbox.addEventListener('click', event => event.stopPropagation());
   checkbox.addEventListener('change', () => {
     if (checkbox.checked) state.selected.add(video.id); else state.selected.delete(video.id);
     card.classList.toggle('selected', checkbox.checked);
     updateDock();
+    renderPreview(video);
     persistSelection().catch(error => showMessage(error.message));
   });
-  const status = video.status === 'error' ? 'Not evaluated' : `${Math.round(video.probability * 100)}% relevant`;
-  const pill = element('span', `score-pill ${video.status}`, status);
-  const evidence = element('span', 'evidence', video.evaluationError || (video.transcript ? 'With transcript' : 'Video details'));
+  const evidence = element('span', 'evidence', video.evaluationError || (video.transcript ? 'Transcript available' : 'Video details'));
   evidence.title = evidence.textContent;
-  const link = element('a', '', 'Watch ↗');
+  const link = element('a', '', 'Watch');
   link.href = videoUrl(video.id);
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  bottom.append(checkbox, pill, evidence, link);
+  link.addEventListener('click', event => event.stopPropagation());
+  bottom.append(checkbox, evidence, link);
   card.append(top, bottom);
+  card.addEventListener('click', () => {
+    state.activeId = video.id;
+    document.querySelectorAll('.video-card').forEach(el => el.classList.toggle('active', el.dataset.videoId === video.id));
+    renderPreview(video);
+  });
   return card;
 }
 
@@ -273,8 +320,15 @@ function renderResults() {
   const list = $('videoList');
   list.replaceChildren();
   const videos = sortVideosByRelevance(state.filter === 'approved' ? result.videos.filter(v => v.status === 'approved') : result.videos);
-  if (!videos.length) list.append(element('div', 'empty-results', state.filter === 'approved' ? 'No videos reached the minimum relevance. Check all results or adjust the search.' : 'No videos to show.'));
-  else videos.forEach(video => list.append(renderVideo(video)));
+  if (!videos.length) {
+    state.activeId = null;
+    list.append(element('div', 'empty-results', state.filter === 'approved' ? 'No videos reached the minimum relevance. Check all results or adjust the search.' : 'No videos to show.'));
+    renderPreview(null);
+  } else {
+    if (!state.activeId || !videos.some(v => v.id === state.activeId)) state.activeId = videos[0].id;
+    videos.forEach(video => list.append(renderVideo(video)));
+    renderPreview(videos.find(v => v.id === state.activeId));
+  }
   const warningBox = $('warnings');
   warningBox.replaceChildren(...result.warnings.map(warning => element('div', '', warning)));
   warningBox.classList.toggle('hidden', !result.warnings.length);
@@ -682,5 +736,30 @@ async function downloadUpdate() {
 
 $('updateDownload').addEventListener('click', downloadUpdate);
 $('checkUpdates').addEventListener('click', checkUpdatesNow);
+$('expandDeck')?.addEventListener('click', () => {
+  chrome.tabs.create({ url: chrome.runtime.getURL('panel.html'), active: true });
+});
+document.addEventListener('keydown', event => {
+  const tag = event.target?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (!state.result || $('researchView').classList.contains('hidden')) return;
+  const list = sortVideosByRelevance(state.filter === 'approved' ? state.result.videos.filter(v => v.status === 'approved') : state.result.videos);
+  if (!list.length) return;
+  const idx = Math.max(0, list.findIndex(v => v.id === state.activeId));
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    const next = list[(idx + (event.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length];
+    state.activeId = next.id;
+    document.querySelectorAll('.video-card').forEach(el => el.classList.toggle('active', el.dataset.videoId === next.id));
+    renderPreview(next);
+  } else if (event.key === ' ' && !state.importQueue && !state.importing && !state.controller) {
+    event.preventDefault();
+    const current = list[idx];
+    if (state.selected.has(current.id)) state.selected.delete(current.id); else state.selected.add(current.id);
+    updateDock();
+    renderResults();
+    persistSelection().catch(error => showMessage(error.message));
+  }
+});
 
 init().catch(error => showMessage(`Could not start the extension: ${error.message}`));
