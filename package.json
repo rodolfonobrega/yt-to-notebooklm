@@ -9,6 +9,7 @@
     "test:browser": "node scripts/test-browser.mjs",
     "test:notebook": "node scripts/test-notebook-browser.mjs",
     "package": "node scripts/package.mjs",
-    "check": "node scripts/validate.mjs"
+    "check": "node scripts/validate.mjs",
+    "local-agents": "node scripts/local-agent-server.mjs"
   }
 }

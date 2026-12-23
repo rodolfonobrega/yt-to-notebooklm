@@ -1,8 +1,12 @@
+export const LOCAL_AGENTS_URL = 'http://127.0.0.1:4319/v1';
+export const LOCAL_AGENT_MODELS = Object.freeze(['codex', 'claude', 'opencode', 'pi', 'agy']);
+
 export const LLM_PRESETS = Object.freeze({
   openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-5-mini' },
   groq: { baseUrl: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-120b' },
   deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-  openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'nvidia/nemotron-3-ultra-550b-a55b:free' }
+  openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'nvidia/nemotron-3-ultra-550b-a55b:free' },
+  local: { baseUrl: LOCAL_AGENTS_URL, model: 'codex' }
 });
 
 export const EVALUATION_PRESETS = Object.freeze({
@@ -10,7 +14,8 @@ export const EVALUATION_PRESETS = Object.freeze({
   typesafe: { baseUrl: 'https://api.typesafe.ai', protocol: 'systemone', model: 'jev-latest' },
   openai: { baseUrl: LLM_PRESETS.openai.baseUrl, protocol: 'chat', model: LLM_PRESETS.openai.model },
   groq: { baseUrl: LLM_PRESETS.groq.baseUrl, protocol: 'chat', model: LLM_PRESETS.groq.model },
-  deepseek: { baseUrl: LLM_PRESETS.deepseek.baseUrl, protocol: 'chat', model: LLM_PRESETS.deepseek.model }
+  deepseek: { baseUrl: LLM_PRESETS.deepseek.baseUrl, protocol: 'chat', model: LLM_PRESETS.deepseek.model },
+  local: { baseUrl: LOCAL_AGENTS_URL, protocol: 'chat', model: 'codex' }
 });
 
 export function normalizeBaseUrl(input) {
