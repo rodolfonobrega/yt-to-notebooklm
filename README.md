@@ -4,7 +4,7 @@
 
 **Still searching YouTube one term at a time? What if you let an LLM search for you?**
 
-Stop typing query after query, skimming clickbait, and pasting links into NotebookLM by hand. Give **yt-to-notebooklm** a topic once — it writes the search terms across multiple languages, ranks every video against what you actually want to learn, and drops the best ones straight into your notebook in one click. No server, no Python, no build step. It runs entirely in your browser.
+Stop typing query after query, skimming clickbait, and pasting links into NotebookLM by hand. Give **yt-to-notebooklm** a topic once — it writes the search terms across multiple languages, ranks every video against what you actually want to learn, and lets **you pick the exact videos** before dropping them straight into your notebook in one click. It goes way further than NotebookLM's built-in search. No server, no Python, no build step. It runs entirely in your browser.
 
 ![How yt-to-notebooklm works: topic to multilingual YouTube search, AI relevance scoring, and one-click NotebookLM import](docs/img/workflow.gif)
 
