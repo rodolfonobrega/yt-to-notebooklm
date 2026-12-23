@@ -3,7 +3,7 @@ import { runDiscovery } from './core/pipeline.js';
 import { buildImportQueue, findNotebookTab, recordBatchImportOutcome, shouldPauseImport, markImportConfirmed } from './core/imports.js';
 import { SettingsPanel, requestApiPermissions } from './settings.js';
 import { checkForUpdate } from './core/update.js';
-import { sanitizeError } from './core/connections.js';
+import { isLocalHostname, sanitizeError } from './core/connections.js';
 import { mergeDiscoveryResults, selectionForResult, selectionAfterContinuation, selectedVideoLinks } from './core/continuation.js';
 import { createHistoryEntry, addHistoryEntry, removeHistoryEntry, findHistoryEntry } from './core/history.js';
 
@@ -195,7 +195,11 @@ function updateSetup() {
 }
 
 function connectionsReady() {
-  const hasKey = (base, key) => Boolean(key) || ['localhost', '127.0.0.1'].includes(new URL(base).hostname);
+  const hasKey = (base, key) => {
+    if (key) return true;
+    try { return isLocalHostname(new URL(base).hostname); }
+    catch { return false; }
+  };
   return hasKey(state.settings.llmBaseUrl, state.settings.llmApiKey) && hasKey(state.settings.evaluationBaseUrl, state.settings.evaluationApiKey) && (state.settings.youtubeMode !== 'api' || Boolean(state.settings.youtubeKey));
 }
 
@@ -613,6 +617,7 @@ function installEvents() {
     if (selectionLocked()) { showMessage('Finish the search or discard the pending queue before clearing the results.'); return; }
     state.result = null;
     state.selected.clear();
+    state.activeId = null;
     await selectionWrite.catch(() => {});
     await chrome.storage.local.remove(['lastSearch', 'selectedVideoIds']);
     renderResults();
@@ -624,13 +629,14 @@ function installEvents() {
     $('topic').value = '';
     state.result = null;
     state.selected.clear();
+    state.activeId = null;
     state.filter = 'approved';
     await selectionWrite.catch(() => {});
     await chrome.storage.local.remove(['lastSearch', 'selectedVideoIds']);
     renderResults();
     showMessage('');
   });
-  $('pendingResume').addEventListener('click', () => { if (!state.result || state.importing || !state.importQueue) return; state.selected = new Set(state.importQueue.ids); state.filter = 'approved'; renderResults(); persistSelection().catch(error => showMessage(error.message)); importSelected(); });
+  $('pendingResume').addEventListener('click', () => { if (!state.result || state.importing || state.reviewing || !state.importQueue) return; state.selected = new Set(state.importQueue.ids); state.filter = 'approved'; renderResults(); persistSelection().catch(error => showMessage(error.message)); importSelected(); });
   const reviewPendingSource = async confirmed => {
     if (state.importing || state.reviewing) return;
     const uncertain = state.importQueue?.failures?.find(item => item.status === 'uncertain');
@@ -726,6 +732,7 @@ async function checkUpdatesNow() {
 }
 
 async function downloadUpdate() {
+  if (!availableUpdate) return;
   try {
     await chrome.downloads.download({ url: availableUpdate.url, filename: availableUpdate.name, saveAs: false });
     showMessage(`Downloading ${availableUpdate.name} to your Downloads folder.`, true);
@@ -741,7 +748,7 @@ $('expandDeck')?.addEventListener('click', () => {
 });
 document.addEventListener('keydown', event => {
   const tag = event.target?.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A' || event.target?.isContentEditable) return;
   if (!state.result || $('researchView').classList.contains('hidden')) return;
   const list = sortVideosByRelevance(state.filter === 'approved' ? state.result.videos.filter(v => v.status === 'approved') : state.result.videos);
   if (!list.length) return;
@@ -750,14 +757,27 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     const next = list[(idx + (event.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length];
     state.activeId = next.id;
-    document.querySelectorAll('.video-card').forEach(el => el.classList.toggle('active', el.dataset.videoId === next.id));
+    let activeEl = null;
+    document.querySelectorAll('.video-card').forEach(el => {
+      const isActive = el.dataset.videoId === next.id;
+      el.classList.toggle('active', isActive);
+      if (isActive) activeEl = el;
+    });
+    activeEl?.scrollIntoView({ block: 'nearest' });
     renderPreview(next);
   } else if (event.key === ' ' && !state.importQueue && !state.importing && !state.controller) {
     event.preventDefault();
     const current = list[idx];
-    if (state.selected.has(current.id)) state.selected.delete(current.id); else state.selected.add(current.id);
+    const isSelected = !state.selected.has(current.id);
+    if (isSelected) state.selected.add(current.id); else state.selected.delete(current.id);
+    document.querySelectorAll('.video-card').forEach(el => {
+      if (el.dataset.videoId !== current.id) return;
+      el.classList.toggle('selected', isSelected);
+      const checkbox = el.querySelector('input[type="checkbox"]');
+      if (checkbox) checkbox.checked = isSelected;
+    });
     updateDock();
-    renderResults();
+    renderPreview(current);
     persistSelection().catch(error => showMessage(error.message));
   }
 });

@@ -1,4 +1,4 @@
-import { normalizeSettings, parseLanguages, parseNotebookUrl } from './core/search.js';
+import { normalizeSettings, parseLanguages } from './core/search.js';
 import { LLM_PRESETS, EVALUATION_PRESETS, requiredApiOrigins, sanitizeError, maskSecretKey } from './core/connections.js';
 import { testConnections } from './core/diagnostics.js';
 import { ModelCatalog, modelsForConnection, inferEvaluationProtocol, modelStatus } from './core/models.js';
@@ -77,7 +77,6 @@ export class SettingsPanel {
 
   read() {
     const raw = Object.fromEntries(fields.filter(field => $(field)).map(field => [field, $(field).type === 'checkbox' ? $(field).checked : $(field).value]));
-    if (raw.notebookUrl && !parseNotebookUrl(raw.notebookUrl)) throw new Error('Paste a notebook link ending in /notebook/ID.');
     if (!parseLanguages(raw.languages).length) throw new Error('Enter at least one valid language, such as pt,en.');
     if (!raw.llmBaseUrl.trim() || !raw.evaluationBaseUrl.trim()) throw new Error('Enter the base URL of each connection.');
     if (!raw.expansionModel.trim() || /(^|\/)jev(?:-|$)/i.test(raw.expansionModel.trim())) throw new Error('Enter a chat model to generate searches.');
@@ -280,11 +279,15 @@ export class SettingsPanel {
           preview.textContent = maskSecretKey(input.value);
           preview.classList.remove('hidden');
           button.classList.add('active');
+          button.setAttribute('aria-pressed', 'true');
           button.setAttribute('aria-label', 'Hide key check');
+          button.setAttribute('title', 'Hide key check');
         } else {
           preview.classList.add('hidden');
           button.classList.remove('active');
+          button.setAttribute('aria-pressed', 'false');
           button.setAttribute('aria-label', 'Check the start and end of the key');
+          button.setAttribute('title', 'Check the start and end of the key');
         }
       });
     });
