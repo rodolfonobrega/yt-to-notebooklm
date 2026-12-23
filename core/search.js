@@ -37,12 +37,13 @@ export function normalizeSettings(raw = {}) {
   const jevModel = !rawJev || (raw.settingsVersion === 2 && rawJev === 'typesafe/jev-1.13')
     ? DEFAULT_SETTINGS.jevModel
     : rawJev;
+  const hasProvidersField = Array.isArray(raw.providers);
   const base = {
     settingsVersion: 3,
-    llmBaseUrl: normalizeBaseUrl(raw.llmBaseUrl || (legacy ? LLM_PRESETS.openrouter.baseUrl : value.llmBaseUrl)),
-    llmApiKey: String(raw.llmApiKey ?? (legacy ? raw.openRouterKey : value.llmApiKey) ?? '').trim(),
-    evaluationBaseUrl: normalizeBaseUrl(value.evaluationBaseUrl),
-    evaluationApiKey: String(raw.evaluationApiKey ?? (legacy ? raw.openRouterKey : value.evaluationApiKey) ?? '').trim(),
+    llmBaseUrl: hasProvidersField ? '' : normalizeBaseUrl(raw.llmBaseUrl || (legacy ? LLM_PRESETS.openrouter.baseUrl : value.llmBaseUrl)),
+    llmApiKey: hasProvidersField ? '' : String(raw.llmApiKey ?? (legacy ? raw.openRouterKey : value.llmApiKey) ?? '').trim(),
+    evaluationBaseUrl: hasProvidersField ? '' : normalizeBaseUrl(value.evaluationBaseUrl),
+    evaluationApiKey: hasProvidersField ? '' : String(raw.evaluationApiKey ?? (legacy ? raw.openRouterKey : value.evaluationApiKey) ?? '').trim(),
     evaluationProtocol: ['decisions', 'systemone', 'chat'].includes(value.evaluationProtocol) ? value.evaluationProtocol : 'decisions',
     youtubeMode: ['web', 'api'].includes(raw.youtubeMode) ? raw.youtubeMode : legacy && raw.youtubeKey ? 'api' : 'web',
     youtubeKey: String(value.youtubeKey || '').trim(),
@@ -57,8 +58,13 @@ export function normalizeSettings(raw = {}) {
     captionedOnly: value.captionedOnly !== false,
     notebookUrl: parseNotebookUrl(value.notebookUrl) || ''
   };
-  if (Array.isArray(raw.providers) && raw.providers.length) {
-    const { providers, llmProviderId, evaluationProviderId } = ensureProviders({ ...base, providers: raw.providers, llmProviderId: raw.llmProviderId, evaluationProviderId: raw.evaluationProviderId });
+  if (hasProvidersField) {
+    const { providers, llmProviderId, evaluationProviderId } = ensureProviders({
+      ...base,
+      providers: raw.providers,
+      llmProviderId: raw.llmProviderId,
+      evaluationProviderId: raw.evaluationProviderId
+    });
     return applyProvidersToSettings(base, providers, llmProviderId, evaluationProviderId);
   }
   return base;

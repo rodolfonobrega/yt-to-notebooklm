@@ -1,11 +1,25 @@
-import { LLM_PRESETS, EVALUATION_PRESETS, normalizeBaseUrl } from './connections.js';
+import { LLM_PRESETS, EVALUATION_PRESETS, isLocalHostname, normalizeBaseUrl } from './connections.js';
 
 export const PROVIDER_PRESETS = Object.freeze({
+  gemini: {
+    label: 'Gemini',
+    baseUrl: LLM_PRESETS.gemini.baseUrl,
+    defaultChatModel: '',
+    defaultEvaluationModel: '',
+    defaultProtocol: 'chat'
+  },
   openai: {
     label: 'OpenAI',
     baseUrl: LLM_PRESETS.openai.baseUrl,
     defaultChatModel: LLM_PRESETS.openai.model,
     defaultEvaluationModel: LLM_PRESETS.openai.model,
+    defaultProtocol: 'chat'
+  },
+  anthropic: {
+    label: 'Anthropic',
+    baseUrl: LLM_PRESETS.anthropic.baseUrl,
+    defaultChatModel: '',
+    defaultEvaluationModel: '',
     defaultProtocol: 'chat'
   },
   openrouter: {
@@ -15,20 +29,6 @@ export const PROVIDER_PRESETS = Object.freeze({
     defaultChatModel: LLM_PRESETS.openrouter.model,
     defaultEvaluationModel: EVALUATION_PRESETS.openrouter.model,
     defaultProtocol: 'decisions'
-  },
-  anthropic: {
-    label: 'Anthropic',
-    baseUrl: LLM_PRESETS.anthropic.baseUrl,
-    defaultChatModel: LLM_PRESETS.anthropic.model,
-    defaultEvaluationModel: LLM_PRESETS.anthropic.model,
-    defaultProtocol: 'chat'
-  },
-  gemini: {
-    label: 'Gemini',
-    baseUrl: LLM_PRESETS.gemini.baseUrl,
-    defaultChatModel: LLM_PRESETS.gemini.model,
-    defaultEvaluationModel: LLM_PRESETS.gemini.model,
-    defaultProtocol: 'chat'
   },
   groq: {
     label: 'Groq',
@@ -87,6 +87,12 @@ function originOf(url) {
   try { return new URL(url).origin; } catch { return String(url || '').trim(); }
 }
 
+function isConfiguredProvider(baseUrl, apiKey) {
+  if (String(apiKey || '').trim().length > 0) return true;
+  try { return isLocalHostname(new URL(baseUrl).hostname); }
+  catch { return false; }
+}
+
 /**
  * Resolve the effective base URL for a given role ('llm' or 'evaluation').
  * OpenRouter uses /api/v1 for chat and /api/alpha for decisions.
@@ -103,68 +109,79 @@ export function resolveProviderBaseUrl(provider, kind = 'llm', protocol = 'chat'
   return base;
 }
 
-export function sanitizeProvider(raw, existing = []) {
+export function sanitizeProvider(raw, existing = [], { requireKey = false } = {}) {
   const preset = PROVIDER_PRESETS[raw?.preset] ? raw.preset : detectPresetFromUrl(raw?.baseUrl);
   const name = String(raw?.name || PROVIDER_PRESETS[preset]?.label || 'Custom provider').trim().slice(0, 60);
   const baseUrl = normalizeBaseUrl(raw?.baseUrl || PROVIDER_PRESETS[preset]?.baseUrl);
   const apiKey = String(raw?.apiKey || '').trim();
+  let isLocal = false;
+  try { isLocal = isLocalHostname(new URL(baseUrl).hostname); } catch { /* handled by normalizeBaseUrl */ }
+  if (requireKey && !isLocal && !apiKey) {
+    throw new Error('Enter an access key for this provider. Only local URLs can omit the key.');
+  }
   const id = String(raw?.id || '').trim() || slugifyProviderId(name, existing);
   return { id, name, preset, baseUrl, apiKey };
 }
 
 /**
- * Migrate flat llmBaseUrl/llmApiKey + evaluationBaseUrl/evaluationApiKey into a
- * deduplicated reusable providers list while preserving explicit providers when present.
+ * Return configured reusable providers only. Never invents empty-key ghost providers.
+ * When settings.providers is absent, migrates legacy flat keys if they are configured.
  */
 export function ensureProviders(settings = {}) {
-  let providers = [];
-  if (Array.isArray(settings.providers) && settings.providers.length) {
-    providers = settings.providers
-      .filter(p => p && typeof p.baseUrl === 'string' && p.baseUrl.trim())
-      .map(p => {
-        try { return sanitizeProvider(p, providers); }
-        catch { return null; }
-      })
-      .filter(Boolean);
+  if (Array.isArray(settings.providers)) {
+    const providers = [];
+    for (const raw of settings.providers) {
+      if (!raw || typeof raw.baseUrl !== 'string' || !raw.baseUrl.trim()) continue;
+      try {
+        const sanitized = sanitizeProvider(raw, providers);
+        if (isConfiguredProvider(sanitized.baseUrl, sanitized.apiKey)) {
+          providers.push(sanitized);
+        }
+      } catch { /* ignore invalid entries */ }
+    }
+    const llmProviderId = settings.llmProviderId && providers.some(p => p.id === settings.llmProviderId)
+      ? settings.llmProviderId
+      : (providers[0]?.id || '');
+    const evaluationProviderId = settings.evaluationProviderId && providers.some(p => p.id === settings.evaluationProviderId)
+      ? settings.evaluationProviderId
+      : (providers[0]?.id || '');
+    return { providers, llmProviderId, evaluationProviderId };
   }
 
+  const providers = [];
   const findMatching = (baseUrl, apiKey) => {
     const targetOrigin = originOf(baseUrl);
     const cleanKey = String(apiKey || '').trim();
     return providers.find(p => originOf(p.baseUrl) === targetOrigin && p.apiKey === cleanKey);
   };
 
-  let llmProviderId = settings.llmProviderId && providers.some(p => p.id === settings.llmProviderId)
-    ? settings.llmProviderId
-    : '';
-  let evaluationProviderId = settings.evaluationProviderId && providers.some(p => p.id === settings.evaluationProviderId)
-    ? settings.evaluationProviderId
-    : '';
-
-  if (!llmProviderId) {
-    const llmBase = settings.llmBaseUrl || LLM_PRESETS.openai.baseUrl;
-    const llmKey = String(settings.llmApiKey || '').trim();
-    let match = findMatching(llmBase, llmKey);
-    if (!match) {
+  let llmProviderId = '';
+  const llmBase = String(settings.llmBaseUrl || '').trim();
+  const llmKey = String(settings.llmApiKey || '').trim();
+  if (llmBase && isConfiguredProvider(llmBase, llmKey)) {
+    try {
       const preset = detectPresetFromUrl(llmBase);
       const base = preset === 'openrouter' ? LLM_PRESETS.openrouter.baseUrl : llmBase;
-      match = sanitizeProvider({ name: PROVIDER_PRESETS[preset]?.label || 'Custom provider', preset, baseUrl: base, apiKey: llmKey }, providers);
-      providers.push(match);
-    }
-    llmProviderId = match.id;
+      const entry = sanitizeProvider({ name: PROVIDER_PRESETS[preset]?.label || 'Custom provider', preset, baseUrl: base, apiKey: llmKey }, providers);
+      providers.push(entry);
+      llmProviderId = entry.id;
+    } catch { /* ignore invalid legacy URL */ }
   }
 
-  if (!evaluationProviderId) {
-    const evalBase = settings.evaluationBaseUrl || EVALUATION_PRESETS.openrouter.baseUrl;
-    const evalKey = String(settings.evaluationApiKey || '').trim();
-    let match = findMatching(evalBase, evalKey);
-    if (!match) {
-      const preset = detectPresetFromUrl(evalBase);
-      const base = preset === 'openrouter' ? LLM_PRESETS.openrouter.baseUrl : evalBase;
-      match = sanitizeProvider({ name: PROVIDER_PRESETS[preset]?.label || 'Custom provider', preset, baseUrl: base, apiKey: evalKey }, providers);
-      providers.push(match);
-    }
-    evaluationProviderId = match.id;
+  let evaluationProviderId = '';
+  const evalBase = String(settings.evaluationBaseUrl || '').trim();
+  const evalKey = String(settings.evaluationApiKey || '').trim();
+  if (evalBase && isConfiguredProvider(evalBase, evalKey)) {
+    try {
+      let match = findMatching(evalBase, evalKey);
+      if (!match) {
+        const preset = detectPresetFromUrl(evalBase);
+        const base = preset === 'openrouter' ? LLM_PRESETS.openrouter.baseUrl : evalBase;
+        match = sanitizeProvider({ name: PROVIDER_PRESETS[preset]?.label || 'Custom provider', preset, baseUrl: base, apiKey: evalKey }, providers);
+        providers.push(match);
+      }
+      evaluationProviderId = match.id;
+    } catch { /* ignore invalid legacy URL */ }
   }
 
   return { providers, llmProviderId, evaluationProviderId };
@@ -175,6 +192,18 @@ export function ensureProviders(settings = {}) {
  * from the selected reusable providers so core/providers.js and diagnostics stay unchanged.
  */
 export function applyProvidersToSettings(settings, providers, llmProviderId, evaluationProviderId) {
+  if (!Array.isArray(providers) || !providers.length) {
+    return {
+      ...settings,
+      providers: [],
+      llmProviderId: '',
+      evaluationProviderId: '',
+      llmBaseUrl: '',
+      llmApiKey: '',
+      evaluationBaseUrl: '',
+      evaluationApiKey: ''
+    };
+  }
   const llm = providers.find(p => p.id === llmProviderId) || providers[0];
   const evaluation = providers.find(p => p.id === evaluationProviderId) || providers[0];
   const protocol = ['decisions', 'systemone', 'chat'].includes(settings.evaluationProtocol)

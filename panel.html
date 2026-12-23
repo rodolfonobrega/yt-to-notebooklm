@@ -13,7 +13,10 @@
       <div class="brand-mark" aria-hidden="true">
         <img src="assets/icon-128.png" alt="">
       </div>
-      <div class="brand-copy"><strong>yt-to-notebooklm</strong><small>Videos for NotebookLM</small></div>
+      <div class="brand-copy">
+        <strong>yt-to-notebooklm</strong>
+        <small>Videos for NotebookLM</small>
+      </div>
       <div class="topbar-actions">
         <button id="expandDeck" class="icon-button" type="button" aria-label="Open Command Deck in tab" title="Open Command Deck in tab">
           <svg class="ico" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>
@@ -28,26 +31,9 @@
       <section id="researchView" class="view">
         <div class="search-header">
           <div class="hero">
-            <div class="hero-visual" aria-hidden="true">
-              <svg viewBox="0 0 220 56" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <rect x="2" y="10" width="48" height="36" rx="10" fill="#e62117"/>
-                <polygon points="21,20 34,28 21,36" fill="#ffffff"/>
-                <path d="M58 28h28" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4"/>
-                <path d="M82 22l6 6-6 6" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <rect x="94" y="12" width="44" height="32" rx="8" fill="#182032" stroke="#3b82f6" stroke-width="1.5"/>
-                <circle cx="116" cy="28" r="9" stroke="#93c5fd" stroke-width="1.5"/>
-                <path d="M107 28h18M116 19a13 13 0 0 1 0 18M116 19a13 13 0 0 0 0 18" stroke="#93c5fd" stroke-width="1.2"/>
-                <path d="M146 28h24" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 4"/>
-                <path d="M166 22l6 6-6 6" stroke="#818cf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M178 42a20 20 0 0 1 40 0" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
-                <path d="M184 42a14 14 0 0 1 28 0" stroke="#60a5fa" stroke-width="3.6" stroke-linecap="round"/>
-                <path d="M190 42a8 8 0 0 1 16 0" stroke="#a5b4fc" stroke-width="3.2" stroke-linecap="round"/>
-              </svg>
-            </div>
             <h1>Search videos</h1>
-            <p>Find YouTube sources across languages and send the best matches to NotebookLM.</p>
+            <p>Find YouTube sources across languages and send the best matches to NotebookLM</p>
           </div>
-
           <div class="history-bar">
             <button id="historyToggle" class="secondary-button history-toggle" type="button" aria-expanded="false" aria-controls="historyDrawer" title="View saved searches">
               <svg class="ico" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
@@ -60,7 +46,7 @@
         <div id="historyDrawer" class="history-drawer hidden" aria-label="Search history">
           <div class="history-header">
             <strong>Searches saved in this Chrome</strong>
-            <button id="clearAllHistory" class="text-button" type="button">Clear history</button>
+            <button id="clearAllHistory" class="text-button danger-text" type="button">Clear history</button>
           </div>
           <div id="historyList" class="history-list"></div>
         </div>
@@ -77,7 +63,7 @@
               <input id="customLanguageInput" type="text" maxlength="8" spellcheck="false" placeholder="Add code (e.g. ko, ru, ar)" aria-label="Add custom language code">
               <button id="addLanguageButton" class="secondary-button" type="button">Add</button>
             </div>
-            <p id="languageHint" class="field-hint">Select at least 1 language (up to 20 with custom codes).</p>
+            <p id="languageHint" class="field-hint">Select at least 1 language (up to 20 with custom codes)</p>
           </fieldset>
           <div class="search-footer">
             <div class="save-option-wrap">
@@ -96,24 +82,102 @@
           </div>
         </form>
 
-        <div id="updateNotice" class="notice hidden"><span class="notice-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span><div><strong id="updateTitle"></strong><p id="updateDetail"></p></div><button id="updateDownload" type="button">Download update</button></div>
-        <div id="setupNotice" class="notice notice-setup hidden"><span class="notice-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span><div><strong>Set up the search</strong><p>Enter the connections to generate queries and evaluate videos.</p></div><button id="setupOpen" type="button">Set up <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></div>
-        <div id="pendingNotice" class="notice hidden"><span class="notice-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></span><div><strong>Pending import</strong><p id="pendingDetail"></p><div class="pending-actions"><button id="pendingResume" type="button">Resume</button><button id="pendingConfirm" type="button" class="hidden">Already in the notebook</button><button id="pendingRetry" type="button" class="hidden">I checked: it did not get in</button><button id="pendingDiscard" type="button">Discard queue</button></div></div></div>
-        <div id="statusBox" class="status-box hidden" role="status" aria-live="polite"><div class="status-top"><span id="statusIcon" class="spinner"></span><div><strong id="statusTitle"></strong><small id="statusDetail"></small></div><button id="cancelButton" type="button" class="text-button">Cancel</button></div><div class="progress-track"><div id="progressBar"></div></div></div>
+        <div id="updateNotice" class="notice hidden">
+          <span class="notice-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span>
+          <div><strong id="updateTitle"></strong><p id="updateDetail"></p></div>
+          <button id="updateDownload" type="button">Download update</button>
+        </div>
+
+        <div id="setupNotice" class="notice notice-setup hidden">
+          <span class="notice-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>
+          <div>
+            <strong>Add a provider to get started</strong>
+            <p>Configure your API key in Settings to load live models and run searches</p>
+          </div>
+          <button id="setupOpen" type="button">Open settings <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
+        </div>
+
+        <div id="pendingNotice" class="notice hidden">
+          <span class="notice-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></span>
+          <div>
+            <strong>Pending import</strong>
+            <p id="pendingDetail"></p>
+            <div class="pending-actions">
+              <button id="pendingResume" type="button">Resume</button>
+              <button id="pendingConfirm" type="button" class="hidden">Already in the notebook</button>
+              <button id="pendingRetry" type="button" class="hidden">I checked: it did not get in</button>
+              <button id="pendingDiscard" type="button">Discard queue</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="statusBox" class="status-box hidden" role="status" aria-live="polite">
+          <div class="status-top">
+            <span id="statusIcon" class="spinner"></span>
+            <div>
+              <strong id="statusTitle"></strong>
+              <small id="statusDetail"></small>
+            </div>
+            <button id="cancelButton" type="button" class="text-button">Cancel</button>
+          </div>
+          <div id="statusSteps" class="pipeline-steps" aria-hidden="true">
+            <div class="pipeline-step" data-phase="expanding">
+              <span class="pipeline-step-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h6"/><circle cx="17.5" cy="15.5" r="2.5"/><path d="m19.5 17.5 1.5 1.5"/></svg></span>
+              <span>Queries</span>
+            </div>
+            <div class="pipeline-step" data-phase="searching">
+              <span class="pipeline-step-icon"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10 8.5 16 12 10 15.5 10 8.5"/></svg></span>
+              <span>YouTube</span>
+            </div>
+            <div class="pipeline-step" data-phase="details">
+              <span class="pipeline-step-icon"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4"/><path d="M13 10h4"/><path d="M7 14h6"/><path d="M15 14h2"/></svg></span>
+              <span>Captions</span>
+            </div>
+            <div class="pipeline-step" data-phase="evaluating">
+              <span class="pipeline-step-icon"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+              <span>Scoring</span>
+            </div>
+          </div>
+          <div class="progress-track"><div id="progressBar"></div></div>
+        </div>
+
         <div id="messageBox" class="message-box hidden" role="alert"></div>
 
         <section id="resultsSection" class="results-section hidden" aria-label="Results">
           <div class="section-heading">
-            <div><div class="eyebrow">RESULTS</div><h2 id="resultTitle">Videos found</h2><p id="resultSummary"></p></div>
+            <div>
+              <div class="eyebrow">Results</div>
+              <h2 id="resultTitle">Videos found</h2>
+              <p id="resultSummary"></p>
+            </div>
             <div class="heading-actions">
               <button id="saveCurrentSearch" class="text-button hidden" type="button" title="Save these results to history">Save search</button>
               <button id="clearResults" class="text-button" type="button">Clear</button>
             </div>
           </div>
           <div id="termList" class="term-list"></div>
-          <p class="results-order">Most relevant first</p><div class="result-toolbar"><div class="segmented"><button class="active" data-filter="approved" type="button">Relevant</button><button data-filter="all" type="button">All</button></div><div class="selection-actions"><button id="selectAll" type="button" class="text-button">Select all</button><button id="deselectAll" type="button" class="text-button">Clear selection</button></div></div>
-          <div class="result-actions"><button id="copyLinks" type="button" class="secondary-button"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Copy selected links</button><button id="continueSearch" type="button" class="secondary-button"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg> Continue searching</button></div>
-          <p class="field-hint continuation-hint">Continue with new terms. Each round respects the evaluation limit you configured.</p>
+          <p class="results-order">Most relevant first</p>
+          <div class="result-toolbar">
+            <div class="segmented">
+              <button class="active" data-filter="approved" type="button">Relevant</button>
+              <button data-filter="all" type="button">All</button>
+            </div>
+            <div class="selection-actions">
+              <button id="selectAll" type="button" class="text-button">Select all</button>
+              <button id="deselectAll" type="button" class="text-button">Clear selection</button>
+            </div>
+          </div>
+          <div class="result-actions">
+            <button id="copyLinks" type="button" class="secondary-button">
+              <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              Copy selected links
+            </button>
+            <button id="continueSearch" type="button" class="secondary-button">
+              <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+              Continue searching
+            </button>
+          </div>
+          <p class="field-hint continuation-hint">Continue with new terms. Each round respects the evaluation limit you configured</p>
           <div class="deck-grid">
             <div id="videoList" class="video-list"></div>
             <aside id="previewPane" class="preview-pane" aria-label="Video preview"></aside>
@@ -123,24 +187,78 @@
       </section>
 
       <section id="settingsView" class="view hidden">
-        <div class="settings-header"><button id="settingsBack" class="back-button" type="button"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg> Back</button><div class="eyebrow">SETTINGS</div><h1>Connections and search</h1><p>Configure each step and test it before searching. Your keys are saved in this Chrome.</p><div class="catalog-actions"><button id="refreshModels" class="text-button" type="button"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg> Refresh models</button><span id="catalogStatus" role="status" aria-live="polite"></span></div><div class="catalog-actions"><button id="checkUpdates" class="text-button" type="button"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Check for updates</button><span id="updateStatus" role="status" aria-live="polite"></span></div></div>
+        <div class="settings-header">
+          <button id="settingsBack" class="back-button" type="button">
+            <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+            Back
+          </button>
+          <div class="eyebrow">Settings</div>
+          <h1>Connections and search</h1>
+          <p>Add your providers once, pick live models, and test the connection before searching</p>
+          <div class="settings-utility">
+            <button id="refreshModels" class="secondary-button" type="button">
+              <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              Refresh models
+            </button>
+            <button id="checkUpdates" class="secondary-button" type="button">
+              <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Check for updates
+            </button>
+          </div>
+          <div class="utility-status">
+            <span id="catalogStatus" role="status" aria-live="polite"></span>
+            <span id="updateStatus" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+
         <div id="settingsError" class="message-box hidden" role="alert"></div>
         <div id="connectionResults" class="connection-results hidden" role="status" aria-live="polite"></div>
+
         <form id="settingsForm" class="settings-form">
-          <div class="form-group">
-            <div class="group-heading"><span class="group-number">01</span><div><h2>Providers</h2><p>Create each API provider once and reuse its key across models.</p></div></div>
+          <div id="providersGroup" class="form-group form-group-wide">
+            <div class="group-heading">
+              <span class="step-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>
+              <div class="group-heading-copy">
+                <div class="group-title-row"><h2>Providers</h2><span class="step-tag">01</span></div>
+                <p>Add each API provider once and reuse its key across models</p>
+              </div>
+            </div>
             <div id="providerList" class="provider-list"></div>
-            <button id="addProvider" class="secondary-button" type="button"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Add provider</button>
+            <button id="addProvider" class="secondary-button hidden" type="button">
+              <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+              Add provider
+            </button>
             <div id="providerEditor" class="provider-editor hidden">
               <strong id="providerEditorTitle">New provider</strong>
-              <label for="providerPreset">Preset</label>
-              <select id="providerPreset"><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="gemini">Gemini</option><option value="groq">Groq</option><option value="deepseek">DeepSeek</option><option value="typesafe">TypeSafe</option><option value="custom">Other / custom</option></select>
-              <label for="providerName">Name</label>
-              <input id="providerName" type="text" maxlength="60" placeholder="E.g.: My OpenRouter">
+              <div class="editor-grid">
+                <div>
+                  <label for="providerPreset">Preset</label>
+                  <select id="providerPreset">
+                    <option value="gemini">Gemini</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="anthropic">Anthropic</option>
+                    <option value="openrouter">OpenRouter</option>
+                    <option value="groq">Groq</option>
+                    <option value="deepseek">DeepSeek</option>
+                    <option value="typesafe">TypeSafe</option>
+                    <option value="custom">Other / custom</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="providerName">Name</label>
+                  <input id="providerName" type="text" maxlength="60" placeholder="E.g. My Gemini">
+                </div>
+              </div>
               <label for="providerBaseUrl">Base URL</label>
-              <input id="providerBaseUrl" type="url" spellcheck="false" placeholder="https://openrouter.ai/api/v1">
+              <input id="providerBaseUrl" type="url" spellcheck="false" placeholder="https://generativelanguage.googleapis.com/v1beta/openai">
               <label for="providerApiKey">Access key</label>
-              <div class="password-wrap"><input id="providerApiKey" type="password" autocomplete="off" placeholder="Key for this provider"><button type="button" data-reveal="providerApiKey" aria-label="Check the start and end of the key" title="Check the start and end of the key"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+              <div class="password-wrap">
+                <input id="providerApiKey" type="password" autocomplete="off" placeholder="API key for this provider">
+                <button type="button" data-reveal="providerApiKey" aria-label="Check the start and end of the key" title="Check the start and end of the key">
+                  <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <p id="providerApiKeyHint" class="field-hint">Required to fetch live models and run searches</p>
               <div id="providerApiKeyPreview" class="key-preview hidden" aria-live="polite"></div>
               <div class="provider-editor-actions">
                 <button id="cancelProviderEdit" class="text-button" type="button">Cancel</button>
@@ -148,27 +266,122 @@
               </div>
             </div>
           </div>
-          <div class="form-group"><div class="group-heading"><span class="group-number">02</span><div><h2>Search generation</h2><p>Pick a saved provider and the model that creates search terms.</p></div></div>
-            <label for="llmProviderSelect">Provider</label><select id="llmProviderSelect"></select>
-            <label for="llmModelChoice">Model</label><select id="llmModelChoice" aria-label="Models for search generation"><option value="">Custom name</option></select><input id="expansionModel" class="model-name" type="text" required spellcheck="false" placeholder="Type the model name" aria-label="Search generation model name"><p class="field-hint">Choose from the list or type the name you want.</p><p id="llmModelNotice" class="field-hint model-notice hidden" role="status"></p>
+
+          <div class="form-group">
+            <div class="group-heading">
+              <span class="step-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h6"/><circle cx="17.5" cy="15.5" r="2.5"/><path d="m19.5 17.5 1.5 1.5"/></svg></span>
+              <div class="group-heading-copy">
+                <div class="group-title-row"><h2>Search generation</h2><span class="step-tag">02</span></div>
+                <p>Pick a saved provider and model to generate queries</p>
+              </div>
+            </div>
+            <label for="llmProviderSelect">Provider</label>
+            <select id="llmProviderSelect"></select>
+            <div class="model-meta-row">
+              <label for="llmModelChoice">Model</label>
+              <div class="model-meta-actions">
+                <span id="llmModelsMeta" class="model-meta-badge"></span>
+                <button id="refreshLlmModels" class="mini-icon-button" type="button" title="Refresh live models" aria-label="Refresh search generation models">
+                  <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                </button>
+              </div>
+            </div>
+            <select id="llmModelChoice" aria-label="Models for search generation"><option value="">Custom name</option></select>
+            <input id="expansionModel" class="model-name" type="text" required spellcheck="false" placeholder="Select or type the model name" aria-label="Search generation model name">
+            <p class="field-hint">Choose from the live list or type any model ID</p>
+            <p id="llmModelNotice" class="field-hint model-notice hidden" role="status"></p>
           </div>
-          <div class="form-group"><div class="group-heading"><span class="group-number">03</span><div><h2>Video evaluation</h2><p>Reuse the same provider or pick a different one.</p></div></div>
-            <label for="evaluationProviderSelect">Provider</label><select id="evaluationProviderSelect"></select>
-            <label for="evaluationModelChoice">Model</label><select id="evaluationModelChoice" aria-label="Models for video evaluation"><option value="">Custom name</option></select><input id="jevModel" class="model-name" type="text" required spellcheck="false" placeholder="Type the model name" aria-label="Video evaluation model name"><p class="field-hint">Choose from the list or type the name you want.</p><p id="evaluationModelNotice" class="field-hint model-notice hidden" role="status"></p>
-            <label for="evaluationProtocol">Call format</label><select id="evaluationProtocol"><option value="decisions">Decisions</option><option value="systemone">System One</option><option value="chat">Chat Completions</option></select>
-            <label for="threshold">Minimum relevance: <output id="thresholdValue">70%</output></label><input id="threshold" type="range" min="0.05" max="0.95" step="0.05"><p class="field-hint">Videos below this value stay in the All list.</p>
+
+          <div class="form-group">
+            <div class="group-heading">
+              <span class="step-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+              <div class="group-heading-copy">
+                <div class="group-title-row"><h2>Video evaluation</h2><span class="step-tag">03</span></div>
+                <p>Reuse the same provider or pick a different one</p>
+              </div>
+            </div>
+            <label for="evaluationProviderSelect">Provider</label>
+            <select id="evaluationProviderSelect"></select>
+            <div class="model-meta-row">
+              <label for="evaluationModelChoice">Model</label>
+              <div class="model-meta-actions">
+                <span id="evaluationModelsMeta" class="model-meta-badge"></span>
+                <button id="refreshEvaluationModels" class="mini-icon-button" type="button" title="Refresh live models" aria-label="Refresh video evaluation models">
+                  <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                </button>
+              </div>
+            </div>
+            <select id="evaluationModelChoice" aria-label="Models for video evaluation"><option value="">Custom name</option></select>
+            <input id="jevModel" class="model-name" type="text" required spellcheck="false" placeholder="Select or type the model name" aria-label="Video evaluation model name">
+            <p class="field-hint">Choose from the live list or type any model ID</p>
+            <p id="evaluationModelNotice" class="field-hint model-notice hidden" role="status"></p>
+            <label for="evaluationProtocol">Call format</label>
+            <select id="evaluationProtocol">
+              <option value="decisions">Decisions</option>
+              <option value="systemone">System One</option>
+              <option value="chat">Chat Completions</option>
+            </select>
+            <label for="threshold">Minimum relevance: <output id="thresholdValue">70%</output></label>
+            <input id="threshold" type="range" min="0.05" max="0.95" step="0.05">
+            <p class="field-hint">Videos below this value stay in the All list</p>
           </div>
-          <div class="form-group"><div class="group-heading"><span class="group-number">04</span><div><h2>YouTube</h2><p>Search directly, without a key.</p></div></div>
-            <label for="youtubeMode">Search type</label><select id="youtubeMode"><option value="web">No API key</option><option value="api">Official YouTube API</option></select>
-            <div id="youtubeKeyField" class="hidden"><label for="youtubeKey">YouTube key</label><div class="password-wrap"><input id="youtubeKey" type="password" autocomplete="off" placeholder="AIza..."><button type="button" data-reveal="youtubeKey" aria-label="Check the start and end of the key" title="Check the start and end of the key"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div id="youtubeKeyPreview" class="key-preview hidden" aria-live="polite"></div></div>
-            <label class="check-row"><input id="captionedOnly" type="checkbox"><span><strong>Only videos with captions</strong><small>Recommended for NotebookLM.</small></span></label>
+
+          <div class="form-group">
+            <div class="group-heading">
+              <span class="step-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10 8.5 16 12 10 15.5 10 8.5"/></svg></span>
+              <div class="group-heading-copy">
+                <div class="group-title-row"><h2>YouTube</h2><span class="step-tag">04</span></div>
+                <p>Search directly without an API key, or use YouTube Data API</p>
+              </div>
+            </div>
+            <label for="youtubeMode">Search type</label>
+            <select id="youtubeMode">
+              <option value="web">No API key</option>
+              <option value="api">Official YouTube API</option>
+            </select>
+            <div id="youtubeKeyField" class="hidden">
+              <label for="youtubeKey">YouTube key</label>
+              <div class="password-wrap">
+                <input id="youtubeKey" type="password" autocomplete="off" placeholder="AIza...">
+                <button type="button" data-reveal="youtubeKey" aria-label="Check the start and end of the key" title="Check the start and end of the key">
+                  <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <div id="youtubeKeyPreview" class="key-preview hidden" aria-live="polite"></div>
+            </div>
+            <label class="check-row">
+              <input id="captionedOnly" type="checkbox">
+              <span><strong>Only videos with captions</strong><small>Recommended for NotebookLM</small></span>
+            </label>
           </div>
-          <div class="form-group"><div class="group-heading"><span class="group-number">05</span><div><h2>Search scope</h2><p>Adjust how many terms and videos are evaluated per round.</p></div></div>
-            <div class="field-grid"><div><label for="termsPerLanguage">Terms per language</label><input id="termsPerLanguage" type="number" min="1" max="20"></div><div><label for="resultsPerTerm">Videos per term</label><input id="resultsPerTerm" type="number" min="1" max="50"></div></div>
-            <label for="maxEvaluations">Maximum videos evaluated per round</label><input id="maxEvaluations" type="number" min="1" max="1000" required><p class="field-hint">Up to 1,000 videos per round, depending on the results found.</p>
-            <label for="evaluationConcurrency">Simultaneous evaluations</label><input id="evaluationConcurrency" type="number" min="1" max="32" required><p class="field-hint">From 1 to 32 parallel calls. Adjust to your provider's limits.</p>
+
+          <div class="form-group">
+            <div class="group-heading">
+              <span class="step-icon" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg></span>
+              <div class="group-heading-copy">
+                <div class="group-title-row"><h2>Search scope</h2><span class="step-tag">05</span></div>
+                <p>Control how many terms and videos are evaluated per round</p>
+              </div>
+            </div>
+            <div class="field-grid">
+              <div><label for="termsPerLanguage">Terms per language</label><input id="termsPerLanguage" type="number" min="1" max="20"></div>
+              <div><label for="resultsPerTerm">Videos per term</label><input id="resultsPerTerm" type="number" min="1" max="50"></div>
+            </div>
+            <label for="maxEvaluations">Maximum videos evaluated per round</label>
+            <input id="maxEvaluations" type="number" min="1" max="1000" required>
+            <p class="field-hint">Up to 1,000 videos per round, depending on the results found</p>
+            <label for="evaluationConcurrency">Simultaneous evaluations</label>
+            <input id="evaluationConcurrency" type="number" min="1" max="32" required>
+            <p class="field-hint">From 1 to 32 parallel calls</p>
           </div>
-          <div class="settings-actions"><p>The test makes real calls and may use credits.</p><div><button id="testConnections" class="secondary-button" type="button">Test connections</button><button id="saveSettings" class="primary-button" type="submit">Save</button></div></div>
+
+          <div class="settings-actions">
+            <p>Testing connections makes real API calls and may use credits</p>
+            <div>
+              <button id="testConnections" class="secondary-button" type="button">Test connections</button>
+              <button id="saveSettings" class="primary-button" type="submit">Save</button>
+            </div>
+          </div>
         </form>
       </section>
     </main>
@@ -179,7 +392,27 @@
     <span><span class="deck-kbd">↑↓</span>Navigate &nbsp; <span class="deck-kbd">Space</span>Select</span>
   </footer>
 
-  <div id="importDock" class="import-dock hidden"><div class="dock-inner"><div class="dock-heading"><div><span class="dock-kicker">Add to NotebookLM</span><strong><span id="selectedCount">0</span> selected</strong></div><button id="dockClose" type="button" class="icon-button" aria-label="Close selection"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div><div class="dock-actions"><button id="openNotebook" type="button" class="secondary-button"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Open NotebookLM</button><button id="importButton" type="button" class="primary-button"><svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg> Add sources</button></div><div id="importProgress" class="import-progress hidden" role="status" aria-live="polite"></div></div></div>
+  <div id="importDock" class="import-dock hidden">
+    <div class="dock-inner">
+      <div class="dock-heading">
+        <div><span class="dock-kicker">Add to NotebookLM</span><strong><span id="selectedCount">0</span> selected</strong></div>
+        <button id="dockClose" type="button" class="icon-button" aria-label="Close selection">
+          <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="dock-actions">
+        <button id="openNotebook" type="button" class="secondary-button">
+          <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Open NotebookLM
+        </button>
+        <button id="importButton" type="button" class="primary-button">
+          <svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          Add sources
+        </button>
+      </div>
+      <div id="importProgress" class="import-progress hidden" role="status" aria-live="polite"></div>
+    </div>
+  </div>
 
   <script type="module" src="panel.js"></script>
 </body>

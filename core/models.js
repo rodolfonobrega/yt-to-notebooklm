@@ -1,6 +1,9 @@
+import { endpointUrl, isLocalHostname, normalizeBaseUrl, sanitizeError } from './connections.js';
+
 export const MODEL_CATALOG_URL = 'https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json';
 export const OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models';
-const PROVIDERS = ['openai', 'groq', 'deepseek', 'openrouter', 'typesafe'];
+const REQUIRED_PROVIDERS = ['openai', 'groq', 'deepseek', 'openrouter', 'typesafe'];
+const CATALOG_PROVIDERS = [...REQUIRED_PROVIDERS, 'anthropic', 'gemini'];
 const HOSTS = {
   'api.openai.com': 'openai',
   'api.anthropic.com': 'anthropic',
@@ -11,21 +14,22 @@ const HOSTS = {
   'api.typesafe.ai': 'typesafe'
 };
 const DAY = 86400000;
+const LIVE_TTL = 60 * 60 * 1000;
+const LIVE_STORAGE_KEY = 'liveProviderModels';
 const MAX_BYTES = 8 * 1024 * 1024;
+const NON_CHAT_PATTERN = /(?:^|[-/_])(embedding|embed|rerank|moderation|whisper|tts|dall-e|imagen|veo|sora|lyria|aqa|babbage|davinci|transcribe|realtime|speech|gpt-image|chatgpt-image|image-generation|image-preview|native-audio|audio-preview|robotics)(?:$|[-/._0-9])/i;
+
 const validId = id => typeof id === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._:/+-]{0,199}$/.test(id) && !id.startsWith('ft:');
 const validDate = date => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date));
 const active = (row, now) => !row.deprecatedOn || row.deprecatedOn > new Date(now).toISOString().slice(0, 10);
+
+export const isChatModelId = id => validId(id) && !NON_CHAT_PATTERN.test(id) && !/(^|\/)jev(?:-|$)/i.test(id);
 
 export const CURATED_DECISIONS_MODELS = Object.freeze([
   'perplexity/pplx-decider-v1.1-27b',
   'openai/gpt-6-luna-decisions',
   'typesafe/jev-1.13'
 ]);
-
-export const CURATED_CHAT_MODELS = Object.freeze({
-  anthropic: ['claude-haiku-4-5', 'claude-sonnet-4-5', 'claude-opus-4-5'],
-  gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash']
-});
 
 export const CURATED_EVALUATION_MODELS = Object.freeze({
   openrouter: CURATED_DECISIONS_MODELS,
@@ -34,10 +38,10 @@ export const CURATED_EVALUATION_MODELS = Object.freeze({
 
 export function parseModelCatalog(raw, now = Date.now()) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid model catalog.');
-  const maps = Object.fromEntries(PROVIDERS.map(provider => [provider, new Map()]));
+  const maps = Object.fromEntries(CATALOG_PROVIDERS.map(provider => [provider, new Map()]));
   for (const [key, metadata] of Object.entries(raw)) {
     const provider = metadata?.litellm_provider;
-    if (!PROVIDERS.includes(provider) || !['chat', 'evaluation'].includes(metadata.mode)) continue;
+    if (!CATALOG_PROVIDERS.includes(provider) || !['chat', 'evaluation'].includes(metadata.mode)) continue;
     if (metadata.mode === 'chat' && Array.isArray(metadata.supported_endpoints) && metadata.supported_endpoints.length && !metadata.supported_endpoints.some(endpoint => /(?:^|\/)chat\/completions$/.test(endpoint))) continue;
     // Strip the LiteLLM routing prefix only; provider model namespaces stay intact.
     const id = key.startsWith(`${provider}/`) ? key.slice(provider.length + 1) : key;
@@ -59,7 +63,7 @@ export function parseModelCatalog(raw, now = Date.now()) {
       }
     }
   }
-  const providers = Object.fromEntries(PROVIDERS.map(provider => [provider, [...maps[provider].values()].sort((a, b) => a.id.localeCompare(b.id, 'en'))]));
+  const providers = Object.fromEntries(CATALOG_PROVIDERS.map(provider => [provider, [...maps[provider].values()].sort((a, b) => a.id.localeCompare(b.id, 'en'))]));
   return { version: 2, fetchedAt: now, providers };
 }
 
@@ -85,9 +89,52 @@ export function parseOpenRouterModels(raw, now = Date.now()) {
 
 function validSnapshot(value) {
   return value?.version === 2 && Number.isFinite(value.fetchedAt) && value.fetchedAt >= 0 &&
-    PROVIDERS.every(provider => Array.isArray(value.providers?.[provider]) && value.providers[provider].length <= 2500 &&
+    REQUIRED_PROVIDERS.every(provider => Array.isArray(value.providers?.[provider]) && value.providers[provider].length <= 2500 &&
       value.providers[provider].every(row => validId(row?.id) && ['chat', 'evaluation'].includes(row.mode) && (!row.deprecatedOn || validDate(row.deprecatedOn)))) &&
-    PROVIDERS.some(provider => value.providers[provider].length > 0);
+    REQUIRED_PROVIDERS.some(provider => value.providers[provider].length > 0);
+}
+
+function parseGenericModelList(raw, { requireGenerateContent = false } = {}) {
+  const list = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw?.models) ? raw.models : [];
+  const ids = new Set();
+  for (const item of list) {
+    if (requireGenerateContent && Array.isArray(item?.supportedGenerationMethods) && !item.supportedGenerationMethods.includes('generateContent')) {
+      continue;
+    }
+    const rawId = typeof item === 'string' ? item : item?.id || item?.name || '';
+    const id = String(rawId).replace(/^models\//, '').trim();
+    if (isChatModelId(id)) ids.add(id);
+  }
+  return [...ids].sort((a, b) => a.localeCompare(b, 'en'));
+}
+
+export function pickDefaultModel(models, preset = '', protocol = 'chat') {
+  if (!Array.isArray(models) || !models.length) return '';
+  if (protocol === 'decisions' && preset === 'openrouter') {
+    return models.includes('perplexity/pplx-decider-v1.1-27b') ? 'perplexity/pplx-decider-v1.1-27b' : models[0];
+  }
+  if (protocol === 'systemone' && preset === 'typesafe') {
+    return models.includes('jev-latest') ? 'jev-latest' : models[0];
+  }
+  if (preset === 'gemini') {
+    if (models.includes('gemini-2.5-flash')) return 'gemini-2.5-flash';
+    const flashes = models.filter(id => /^gemini-.*flash/i.test(id) && !/lite|exp|thinking/i.test(id)).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+    if (flashes.length) return flashes[0];
+    const anyGemini = models.find(id => /^gemini-/i.test(id));
+    return anyGemini || models[0];
+  }
+  if (preset === 'openai') {
+    for (const candidate of ['gpt-5-mini', 'gpt-4.1-mini', 'gpt-4o-mini']) {
+      if (models.includes(candidate)) return candidate;
+    }
+    return models[0];
+  }
+  if (preset === 'anthropic') {
+    if (models.includes('claude-haiku-4-5')) return 'claude-haiku-4-5';
+    const haikuOrSonnet = models.filter(id => /^claude-.*(haiku|sonnet)/i.test(id)).sort((a, b) => b.localeCompare(a, 'en', { numeric: true }));
+    return haikuOrSonnet[0] || models[0];
+  }
+  return models[0];
 }
 
 export function modelsForConnection(catalog, baseUrl, protocol = 'chat', now = Date.now()) {
@@ -95,9 +142,6 @@ export function modelsForConnection(catalog, baseUrl, protocol = 'chat', now = D
   try { provider = HOSTS[new URL(baseUrl).hostname]; } catch { return []; }
   const mode = protocol === 'chat' ? 'chat' : 'evaluation';
   const list = (catalog?.providers?.[provider] || []).filter(row => row.mode === mode && active(row, now)).map(row => row.id);
-  if (!list.length && mode === 'chat' && CURATED_CHAT_MODELS[provider]) {
-    return [...CURATED_CHAT_MODELS[provider]];
-  }
   if (!list.length && CURATED_EVALUATION_MODELS[provider] && mode === 'evaluation') {
     return [...CURATED_EVALUATION_MODELS[provider]];
   }
@@ -115,22 +159,35 @@ export function inferEvaluationProtocol(catalog, baseUrl, modelId) {
   return 'chat';
 }
 
-// Returns a replacement when a live provider list (OpenRouter's own endpoint) no longer includes the model; otherwise null.
+// Returns a replacement when a live provider list no longer includes the model; otherwise null.
 // LiteLLM rows can lag behind, so they never trigger this.
-export function modelStatus(catalog, baseUrl, modelId, protocol = 'chat', now = Date.now()) {
+export function modelStatus(catalog, baseUrl, modelId, protocol = 'chat', now = Date.now(), liveModels = null) {
+  if (!modelId) return null;
+  if (Array.isArray(liveModels) && liveModels.length) {
+    return liveModels.includes(modelId) ? null : { replacement: liveModels[0] };
+  }
   let provider;
   try { provider = HOSTS[new URL(baseUrl).hostname]; } catch { return null; }
-  if (!modelId || !catalog?.liveProviders?.includes(provider)) return null;
+  if (!catalog?.liveProviders?.includes(provider)) return null;
   const list = modelsForConnection(catalog, baseUrl, protocol, now);
   if (!list.length || list.includes(modelId)) return null;
   return { replacement: list[0] };
 }
 
-async function readJson(response) {
-  if (!response.ok) throw new Error(`Catalog unavailable (HTTP ${response.status}).`);
-  if (Number(response.headers.get('content-length')) > MAX_BYTES) throw new Error('Catalog exceeds the size limit.');
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error('Empty catalog response.');
+async function readJson(response, secrets = []) {
+  if (!response.ok) {
+    let message = `HTTP ${response.status}`;
+    try {
+      const payload = await response.json();
+      message = payload?.error?.message || payload?.message || response.statusText || message;
+    } catch { /* keep HTTP status */ }
+    const error = new Error(sanitizeError(`Could not load models: ${message}`, secrets));
+    error.status = response.status;
+    throw error;
+  }
+  if (Number(response.headers?.get?.('content-length')) > MAX_BYTES) throw new Error('Model list exceeds the size limit.');
+  const reader = response.body?.getReader?.();
+  if (!reader) return response.json();
   const decoder = new TextDecoder();
   let size = 0;
   let text = '';
@@ -139,13 +196,77 @@ async function readJson(response) {
       const { value, done } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_BYTES) { await reader.cancel(); throw new Error('Catalog exceeds the size limit.'); }
+      if (size > MAX_BYTES) { await reader.cancel(); throw new Error('Model list exceeds the size limit.'); }
       text += decoder.decode(value, { stream: true });
     }
     text += decoder.decode();
     return JSON.parse(text);
   } finally { reader.releaseLock(); }
 }
+
+export async function fetchLiveProviderModels(provider, { fetchImpl = fetch, signal, now = Date.now } = {}) {
+  const baseUrl = normalizeBaseUrl(provider?.baseUrl);
+  const parsed = new URL(baseUrl);
+  const host = parsed.hostname;
+  const apiKey = String(provider?.apiKey || '').trim();
+  const timeout = AbortSignal.timeout(15000);
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const options = headers => ({
+    method: 'GET',
+    headers,
+    credentials: 'omit',
+    redirect: 'error',
+    signal: requestSignal
+  });
+
+  if (host === 'openrouter.ai') {
+    const pages = await Promise.all(['text', 'decisions'].map(async modality =>
+      readJson(await fetchImpl(`${OPENROUTER_MODELS_URL}?output_modalities=${modality}`, options({})))
+    ));
+    const rows = parseOpenRouterModels({ data: pages.flatMap(page => page.data || []) }, now());
+    const chat = [...new Set(rows.filter(row => row.mode === 'chat').map(row => row.id))].sort((a, b) => a.localeCompare(b, 'en'));
+    const evaluationSet = new Set([
+      ...rows.filter(row => row.mode === 'evaluation').map(row => row.id),
+      ...CURATED_EVALUATION_MODELS.openrouter
+    ]);
+    const evaluation = [...evaluationSet].sort((a, b) => a.localeCompare(b, 'en'));
+    return { chat, evaluation, live: true, fetchedAt: now() };
+  }
+
+  if (host === 'api.typesafe.ai') {
+    return { chat: [], evaluation: [...CURATED_EVALUATION_MODELS.typesafe], live: false, fetchedAt: now() };
+  }
+
+  if (host === 'api.anthropic.com') {
+    if (!apiKey) throw new Error('Enter an access key to load live models.');
+    const raw = await readJson(await fetchImpl('https://api.anthropic.com/v1/models?limit=100', options({
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    })), [apiKey]);
+    const ids = parseGenericModelList(raw);
+    return { chat: ids, evaluation: ids, live: true, fetchedAt: now() };
+  }
+
+  if (host === 'generativelanguage.googleapis.com') {
+    if (!apiKey) throw new Error('Enter an access key to load live models.');
+    const isOpenAiCompat = /\/openai(?:\/|$)/.test(parsed.pathname);
+    const headers = isOpenAiCompat ? { Authorization: `Bearer ${apiKey}` } : { 'x-goog-api-key': apiKey };
+    const raw = await readJson(await fetchImpl(endpointUrl(baseUrl, 'models'), options(headers)), [apiKey]);
+    const ids = parseGenericModelList(raw, { requireGenerateContent: Array.isArray(raw?.models) && !Array.isArray(raw?.data) });
+    return { chat: ids, evaluation: ids, live: true, fetchedAt: now() };
+  }
+
+  if (!apiKey && !isLocalHostname(host)) {
+    throw new Error('Enter an access key to load live models.');
+  }
+  const headers = apiKey ? { Authorization: `Bearer ${apiKey}` } : {};
+  const raw = await readJson(await fetchImpl(endpointUrl(baseUrl, 'models'), options(headers)), [apiKey]);
+  const ids = parseGenericModelList(raw);
+  return { chat: ids, evaluation: ids, live: true, fetchedAt: now() };
+}
+
+const providerCacheKey = provider => `${provider?.id || ''}::${String(provider?.baseUrl || '').trim().replace(/\/+$/, '')}`;
 
 export class ModelCatalog {
   constructor({ fetchImpl = fetch, storage = globalThis.chrome?.storage.local, now = Date.now } = {}) {
@@ -155,11 +276,21 @@ export class ModelCatalog {
     this.catalog = null;
     this.needsRefresh = true;
     this.pending = null;
+    this.liveModels = new Map();
   }
 
   async load() {
-    let cached;
-    try { cached = (await this.storage?.get('modelCatalog'))?.modelCatalog; } catch { /* Local fallback below. */ }
+    let stored = {};
+    try { stored = (await this.storage?.get(['modelCatalog', LIVE_STORAGE_KEY])) || {}; } catch { /* Local fallback below. */ }
+    const cachedLive = stored[LIVE_STORAGE_KEY];
+    if (cachedLive && typeof cachedLive === 'object' && !Array.isArray(cachedLive)) {
+      for (const [key, entry] of Object.entries(cachedLive)) {
+        if (entry && Array.isArray(entry.chat) && Array.isArray(entry.evaluation) && Number.isFinite(entry.fetchedAt)) {
+          this.liveModels.set(key, entry);
+        }
+      }
+    }
+    const cached = stored.modelCatalog;
     if (validSnapshot(cached) && cached.fetchedAt <= this.now() + 300000) {
       this.catalog = cached;
       this.needsRefresh = this.now() - cached.fetchedAt >= DAY;
@@ -169,6 +300,49 @@ export class ModelCatalog {
     if (!validSnapshot(bundled)) throw new Error('Invalid local catalog.');
     this.catalog = bundled;
     return this.catalog;
+  }
+
+  getLiveEntry(provider) {
+    if (!provider?.baseUrl) return null;
+    return this.liveModels.get(providerCacheKey(provider)) || null;
+  }
+
+  getLiveModels(provider, protocol = 'chat') {
+    const entry = this.getLiveEntry(provider);
+    if (!entry) return null;
+    const list = protocol === 'chat' ? entry.chat : entry.evaluation;
+    return Array.isArray(list) ? list : null;
+  }
+
+  isLiveStale(provider) {
+    const entry = this.getLiveEntry(provider);
+    if (!entry) return true;
+    return this.now() - entry.fetchedAt >= LIVE_TTL;
+  }
+
+  async persistLiveCache() {
+    try {
+      await this.storage?.set({ [LIVE_STORAGE_KEY]: Object.fromEntries(this.liveModels.entries()) });
+    } catch { /* In-memory cache still works for this session. */ }
+  }
+
+  async refreshProvider(provider, { signal } = {}) {
+    const entry = await fetchLiveProviderModels(provider, { fetchImpl: this.fetchImpl, signal, now: this.now });
+    this.liveModels.set(providerCacheKey(provider), entry);
+    await this.persistLiveCache();
+    return entry;
+  }
+
+  async removeProviderCache(providerId) {
+    const prefix = `${providerId}::`;
+    let changed = false;
+    for (const key of [...this.liveModels.keys()]) {
+      if (key.startsWith(prefix)) {
+        this.liveModels.delete(key);
+        changed = true;
+      }
+    }
+    if (changed) await this.persistLiveCache();
   }
 
   // Replaces the LiteLLM rows for OpenRouter. If the OpenRouter list fails, the LiteLLM rows stay.

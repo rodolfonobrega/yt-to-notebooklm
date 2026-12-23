@@ -88,9 +88,16 @@ function renderHistory() {
     openBtn.title = 'Load this search on screen';
     openBtn.addEventListener('click', () => loadFromHistory(entry.id));
 
-    const delBtn = element('button', 'text-button history-delete', '✕');
+    const delBtn = element('button', 'text-button history-delete');
     delBtn.type = 'button';
     delBtn.title = 'Delete this search';
+    delBtn.setAttribute('aria-label', 'Delete this search');
+    const delSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    delSvg.setAttribute('class', 'ico');
+    delSvg.setAttribute('viewBox', '0 0 24 24');
+    delSvg.setAttribute('aria-hidden', 'true');
+    delSvg.innerHTML = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
+    delBtn.append(delSvg);
     delBtn.addEventListener('click', () => deleteFromHistory(entry.id));
 
     actions.append(openBtn, delBtn);
@@ -150,7 +157,7 @@ async function saveCurrentSearchToHistory() {
   await persistHistory();
   renderHistory();
   renderResults();
-  showMessage(`Search "${entry.topic}" saved to history!`, true);
+  showMessage(`Search "${entry.topic}" saved to history`, true);
 }
 
 function setView(name) {
@@ -158,6 +165,7 @@ function setView(name) {
   $('settingsView').classList.toggle('hidden', name !== 'settings');
   $('importDock').classList.toggle('hidden', name !== 'research' || state.selected.size === 0);
   $('settingsToggle').setAttribute('aria-label', name === 'settings' ? 'Back to search' : 'Open settings');
+  if (name === 'settings') settingsPanel.onViewOpen();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -175,10 +183,17 @@ function showSettingsError(message) {
 
 function showProgress({ phase, completed, total }) {
   const titles = { expanding: 'Preparing the search', searching: 'Searching videos', details: 'Reading video details', evaluating: 'Evaluating videos', done: 'Search complete' };
+  const order = ['expanding', 'searching', 'details', 'evaluating'];
+  const currentIdx = phase === 'done' ? order.length : order.indexOf(phase);
   $('statusBox').classList.remove('hidden');
   $('statusTitle').textContent = titles[phase] || 'Working';
   $('statusDetail').textContent = phase === 'expanding' ? 'Varying terms by language…' : `${completed} of ${total}`;
   $('progressBar').style.width = `${total ? Math.round(completed / total * 100) : 10}%`;
+  document.querySelectorAll('#statusSteps .pipeline-step').forEach(step => {
+    const idx = order.indexOf(step.dataset.phase);
+    step.classList.toggle('done', idx !== -1 && idx < currentIdx);
+    step.classList.toggle('active', idx !== -1 && idx === currentIdx);
+  });
 }
 
 function fillSettings() {
@@ -187,7 +202,7 @@ function fillSettings() {
 }
 
 function readSettings() {
-  return settingsPanel.read(state.settings.languages);
+  return settingsPanel.read(state.settings.languages, { allowEmpty: true });
 }
 
 function updateSetup() {
@@ -312,7 +327,7 @@ function renderResults() {
     saveBtn.classList.toggle('hidden', !result);
     if (result) {
       const saved = isCurrentSearchSaved();
-      saveBtn.textContent = saved ? 'Saved to history ✓' : 'Save search';
+      saveBtn.textContent = saved ? 'Saved to history' : 'Save search';
       saveBtn.disabled = saved;
     }
   }

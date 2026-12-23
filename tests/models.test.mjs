@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseModelCatalog, modelsForConnection, ModelCatalog, modelStatus } from '../core/models.js';
+import {
+  parseModelCatalog,
+  modelsForConnection,
+  ModelCatalog,
+  modelStatus,
+  fetchLiveProviderModels,
+  pickDefaultModel,
+  isChatModelId
+} from '../core/models.js';
 
 const now = Date.parse('2026-10-02T12:00:00Z');
 const raw = {
@@ -118,4 +126,142 @@ test('live provider lists flag a model they no longer include and suggest a repl
   assert.deepEqual(modelStatus(live, 'https://openrouter.ai/api/v1', 'retired/model', 'chat', now), { replacement: 'google/gemini-2.5-flash' });
   assert.equal(modelStatus(live, 'https://openrouter.ai/api/v1', 'google/gemini-2.5-flash', 'chat', now), null);
   assert.equal(modelStatus(snapshot(), 'https://api.openai.com/v1', 'anything', 'chat', now), null);
+  assert.deepEqual(modelStatus(snapshot(), 'https://generativelanguage.googleapis.com/v1beta/openai', 'old-gemini', 'chat', now, ['gemini-3-pro']), { replacement: 'gemini-3-pro' });
+});
+
+test('isChatModelId excludes embeddings, image, audio, and fine-tune models', () => {
+  assert.equal(isChatModelId('gemini-2.5-flash'), true);
+  assert.equal(isChatModelId('claude-sonnet-4-5'), true);
+  assert.equal(isChatModelId('gpt-5-mini'), true);
+  assert.equal(isChatModelId('text-embedding-004'), false);
+  assert.equal(isChatModelId('imagen-3.0-generate-002'), false);
+  assert.equal(isChatModelId('whisper-1'), false);
+  assert.equal(isChatModelId('tts-1'), false);
+  assert.equal(isChatModelId('dall-e-3'), false);
+  assert.equal(isChatModelId('omni-moderation-latest'), false);
+  assert.equal(isChatModelId('ft:gpt-4o-mini'), false);
+});
+
+test('fetchLiveProviderModels fetches Gemini OpenAI-compat models and strips models/ prefix', async () => {
+  const result = await fetchLiveProviderModels(
+    { id: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', apiKey: 'AIzaTestKey123456' },
+    {
+      now: () => now,
+      fetchImpl: async (url, options) => {
+        assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/openai/models');
+        assert.equal(options.headers.Authorization, 'Bearer AIzaTestKey123456');
+        return new Response(JSON.stringify({
+          data: [
+            { id: 'models/gemini-2.5-flash' },
+            { id: 'models/gemini-3-pro' },
+            { id: 'models/text-embedding-004' },
+            { id: 'models/imagen-3.0-generate-002' }
+          ]
+        }));
+      }
+    }
+  );
+  assert.equal(result.live, true);
+  assert.deepEqual(result.chat, ['gemini-2.5-flash', 'gemini-3-pro']);
+  assert.deepEqual(result.evaluation, ['gemini-2.5-flash', 'gemini-3-pro']);
+});
+
+test('fetchLiveProviderModels fetches Gemini native models and requires generateContent', async () => {
+  const result = await fetchLiveProviderModels(
+    { id: 'gemini-native', baseUrl: 'https://generativelanguage.googleapis.com/v1beta', apiKey: 'AIzaTestKey123456' },
+    {
+      now: () => now,
+      fetchImpl: async (url, options) => {
+        assert.equal(url, 'https://generativelanguage.googleapis.com/v1beta/models');
+        assert.equal(options.headers['x-goog-api-key'], 'AIzaTestKey123456');
+        return new Response(JSON.stringify({
+          models: [
+            { name: 'models/gemini-2.5-pro', supportedGenerationMethods: ['generateContent'] },
+            { name: 'models/text-embedding-004', supportedGenerationMethods: ['embedContent'] }
+          ]
+        }));
+      }
+    }
+  );
+  assert.deepEqual(result.chat, ['gemini-2.5-pro']);
+});
+
+test('fetchLiveProviderModels sends Anthropic headers and parses live Claude models', async () => {
+  const result = await fetchLiveProviderModels(
+    { id: 'anthropic', baseUrl: 'https://api.anthropic.com/v1', apiKey: 'sk-ant-test-1234567890' },
+    {
+      now: () => now,
+      fetchImpl: async (url, options) => {
+        assert.equal(url, 'https://api.anthropic.com/v1/models?limit=100');
+        assert.equal(options.headers['x-api-key'], 'sk-ant-test-1234567890');
+        assert.equal(options.headers['anthropic-version'], '2023-06-01');
+        return new Response(JSON.stringify({
+          data: [{ id: 'claude-sonnet-4-5' }, { id: 'claude-haiku-4-5' }]
+        }));
+      }
+    }
+  );
+  assert.deepEqual(result.chat, ['claude-haiku-4-5', 'claude-sonnet-4-5']);
+});
+
+test('fetchLiveProviderModels fetches OpenAI and local Ollama models without key', async () => {
+  const openai = await fetchLiveProviderModels(
+    { id: 'openai', baseUrl: 'https://api.openai.com/v1', apiKey: 'sk-test-1234567890' },
+    {
+      now: () => now,
+      fetchImpl: async (url, options) => {
+        assert.equal(url, 'https://api.openai.com/v1/models');
+        assert.equal(options.headers.Authorization, 'Bearer sk-test-1234567890');
+        return new Response(JSON.stringify({
+          data: [{ id: 'gpt-5-mini' }, { id: 'text-embedding-3-small' }, { id: 'whisper-1' }, { id: 'dall-e-3' }]
+        }));
+      }
+    }
+  );
+  assert.deepEqual(openai.chat, ['gpt-5-mini']);
+
+  const local = await fetchLiveProviderModels(
+    { id: 'ollama', baseUrl: 'http://localhost:11434/v1', apiKey: '' },
+    {
+      now: () => now,
+      fetchImpl: async (url, options) => {
+        assert.equal(url, 'http://localhost:11434/v1/models');
+        assert.equal(options.headers.Authorization, undefined);
+        return new Response(JSON.stringify({ data: [{ id: 'llama3.3:latest' }] }));
+      }
+    }
+  );
+  assert.deepEqual(local.chat, ['llama3.3:latest']);
+});
+
+test('pickDefaultModel selects from live list instead of stale hardcoded IDs', () => {
+  assert.equal(pickDefaultModel(['gemini-3-flash', 'gemini-3-pro'], 'gemini', 'chat'), 'gemini-3-flash');
+  assert.equal(pickDefaultModel(['gemini-2.5-pro', 'gemini-2.5-flash'], 'gemini', 'chat'), 'gemini-2.5-flash');
+  assert.equal(pickDefaultModel(['claude-opus-4-6', 'claude-haiku-4-6'], 'anthropic', 'chat'), 'claude-haiku-4-6');
+  assert.equal(pickDefaultModel(['gpt-4o-mini', 'gpt-5-mini'], 'openai', 'chat'), 'gpt-5-mini');
+  assert.equal(pickDefaultModel(['custom-a', 'custom-b'], 'custom', 'chat'), 'custom-a');
+  assert.equal(pickDefaultModel([], 'gemini', 'chat'), '');
+});
+
+test('ModelCatalog.refreshProvider caches live models and removes them on delete', async () => {
+  const store = {};
+  const storage = {
+    get: async keys => {
+      const out = {};
+      for (const k of (Array.isArray(keys) ? keys : [keys])) if (k in store) out[k] = store[k];
+      return out;
+    },
+    set: async values => { Object.assign(store, values); }
+  };
+  const provider = { id: 'gemini', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', apiKey: 'AIzaTest123456' };
+  const service = new ModelCatalog({
+    storage,
+    now: () => now,
+    fetchImpl: async () => new Response(JSON.stringify({ data: [{ id: 'models/gemini-3-flash' }] }))
+  });
+  await service.refreshProvider(provider);
+  assert.deepEqual(service.getLiveModels(provider, 'chat'), ['gemini-3-flash']);
+  assert.equal(service.isLiveStale(provider), false);
+  await service.removeProviderCache('gemini');
+  assert.equal(service.getLiveModels(provider, 'chat'), null);
 });

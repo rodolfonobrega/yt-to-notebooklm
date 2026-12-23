@@ -40,8 +40,18 @@ export function endpointUrl(baseUrl, endpoint) {
   return base.endsWith(`/${overlap}`) ? `${base}/${suffix.slice(overlap.length + 1)}` : `${base}/${suffix}`;
 }
 
+export function originPattern(baseUrl) {
+  if (!baseUrl) return '';
+  try {
+    const url = new URL(normalizeBaseUrl(baseUrl));
+    return `${url.protocol}//${url.hostname}/*`;
+  } catch {
+    return '';
+  }
+}
+
 export function requiredApiOrigins(settings) {
-  return [...new Set([settings.llmBaseUrl, settings.evaluationBaseUrl].map(base => {
+  return [...new Set([settings.llmBaseUrl, settings.evaluationBaseUrl].filter(Boolean).map(base => {
     const url = new URL(normalizeBaseUrl(base));
     return `${url.protocol}//${url.hostname}/*`;
   }))];
