@@ -1,9 +1,10 @@
 import { normalizeSettings, parseLanguages } from './core/search.js';
-import { LLM_PRESETS, EVALUATION_PRESETS, requiredApiOrigins, sanitizeError, maskSecretKey } from './core/connections.js';
+import { requiredApiOrigins, sanitizeError, maskSecretKey, isLocalHostname } from './core/connections.js';
+import { PROVIDER_PRESETS, ensureProviders, applyProvidersToSettings, resolveProviderBaseUrl, sanitizeProvider } from './core/providers-store.js';
 import { testConnections } from './core/diagnostics.js';
 import { ModelCatalog, modelsForConnection, inferEvaluationProtocol, modelStatus } from './core/models.js';
 
-const fields = ['llmBaseUrl', 'llmApiKey', 'expansionModel', 'evaluationBaseUrl', 'evaluationApiKey', 'evaluationProtocol', 'jevModel', 'youtubeMode', 'youtubeKey', 'languages', 'termsPerLanguage', 'resultsPerTerm', 'maxEvaluations', 'evaluationConcurrency', 'threshold', 'captionedOnly'];
+const fields = ['expansionModel', 'evaluationProtocol', 'jevModel', 'youtubeMode', 'youtubeKey', 'languages', 'termsPerLanguage', 'resultsPerTerm', 'maxEvaluations', 'evaluationConcurrency', 'threshold', 'captionedOnly'];
 const $ = id => document.getElementById(id);
 
 export function requestApiPermissions(settings) {
@@ -49,19 +50,171 @@ async function saveVerifiedChecks(settings, results) {
 }
 
 export class SettingsPanel {
-  constructor() { this.controller = null; this.results = new Map(); this.models = new ModelCatalog(); }
+  constructor() {
+    this.controller = null;
+    this.results = new Map();
+    this.models = new ModelCatalog();
+    this.providers = [];
+    this.llmProviderId = '';
+    this.evaluationProviderId = '';
+    this.editingProviderId = null;
+  }
+
+  getProvider(id) {
+    return this.providers.find(p => p.id === id) || this.providers[0] || null;
+  }
+
+  effectiveBaseUrl(kind) {
+    const provider = this.getProvider(kind === 'llm' ? this.llmProviderId : this.evaluationProviderId);
+    const protocol = kind === 'llm' ? 'chat' : $('evaluationProtocol').value;
+    return resolveProviderBaseUrl(provider, kind, protocol);
+  }
 
   fill(settings) {
+    const migrated = ensureProviders(settings);
+    this.providers = migrated.providers;
+    this.llmProviderId = migrated.llmProviderId;
+    this.evaluationProviderId = migrated.evaluationProviderId;
+    this.closeEditor();
+
     for (const field of fields) {
       const input = $(field);
       if (!input) continue;
       if (input.type === 'checkbox') input.checked = Boolean(settings[field]);
       else input.value = settings[field];
     }
-    this.syncPresets();
+
+    this.renderProviders();
+    this.syncProviderSelects();
+    this.syncModels();
     this.syncYouTube();
     $('thresholdValue').textContent = `${Math.round(settings.threshold * 100)}%`;
     this.updateKeyPreviews();
+  }
+
+  renderProviders() {
+    const list = $('providerList');
+    if (!list) return;
+    list.replaceChildren();
+    for (const provider of this.providers) {
+      const row = document.createElement('div');
+      row.className = 'provider-row';
+
+      const meta = document.createElement('div');
+      meta.className = 'provider-meta';
+      const title = document.createElement('strong');
+      title.textContent = provider.name;
+      const sub = document.createElement('small');
+      let host = provider.baseUrl;
+      try { host = new URL(provider.baseUrl).hostname; } catch { /* keep raw */ }
+      sub.textContent = host;
+      meta.append(title, sub);
+
+      const actions = document.createElement('div');
+      actions.className = 'provider-actions';
+
+      const badge = document.createElement('span');
+      let isLocal = false;
+      try { isLocal = isLocalHostname(new URL(provider.baseUrl).hostname); } catch { /* ignore */ }
+      const hasKey = Boolean(provider.apiKey);
+      badge.className = `provider-badge ${hasKey || isLocal ? 'has-key' : 'no-key'}`;
+      badge.textContent = isLocal ? 'Local' : hasKey ? 'Key saved' : 'No key';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'text-button';
+      editBtn.textContent = 'Edit';
+      editBtn.addEventListener('click', () => this.openEditor(provider));
+
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'text-button';
+      removeBtn.textContent = 'Remove';
+      removeBtn.disabled = this.providers.length <= 1;
+      removeBtn.addEventListener('click', () => this.removeProvider(provider.id));
+
+      actions.append(badge, editBtn, removeBtn);
+      row.append(meta, actions);
+      list.append(row);
+    }
+  }
+
+  syncProviderSelects() {
+    for (const [selectId, selectedId] of [['llmProviderSelect', this.llmProviderId], ['evaluationProviderSelect', this.evaluationProviderId]]) {
+      const select = $(selectId);
+      if (!select) continue;
+      select.replaceChildren();
+      for (const provider of this.providers) {
+        const option = document.createElement('option');
+        option.value = provider.id;
+        option.textContent = provider.apiKey ? provider.name : `${provider.name} (no key)`;
+        select.append(option);
+      }
+      select.value = this.providers.some(p => p.id === selectedId) ? selectedId : (this.providers[0]?.id || '');
+    }
+  }
+
+  openEditor(provider = null) {
+    const editor = $('providerEditor');
+    if (!editor) return;
+    this.editingProviderId = provider ? provider.id : null;
+    $('providerEditorTitle').textContent = provider ? `Edit ${provider.name}` : 'New provider';
+    $('providerPreset').value = provider ? (PROVIDER_PRESETS[provider.preset] ? provider.preset : 'custom') : 'openrouter';
+    const preset = PROVIDER_PRESETS[$('providerPreset').value];
+    $('providerName').value = provider ? provider.name : preset.label;
+    $('providerBaseUrl').value = provider ? provider.baseUrl : preset.baseUrl;
+    $('providerApiKey').value = provider ? provider.apiKey : '';
+    $('providerApiKeyPreview').classList.add('hidden');
+    editor.classList.remove('hidden');
+    $('providerName').focus();
+  }
+
+  closeEditor() {
+    this.editingProviderId = null;
+    $('providerEditor')?.classList.add('hidden');
+    $('providerApiKeyPreview')?.classList.add('hidden');
+  }
+
+  saveEditor() {
+    $('settingsError').classList.add('hidden');
+    try {
+      const others = this.providers.filter(p => p.id !== this.editingProviderId);
+      const saved = sanitizeProvider({
+        id: this.editingProviderId || '',
+        name: $('providerName').value,
+        preset: $('providerPreset').value,
+        baseUrl: $('providerBaseUrl').value,
+        apiKey: $('providerApiKey').value
+      }, others);
+
+      if (this.editingProviderId) {
+        const idx = this.providers.findIndex(p => p.id === this.editingProviderId);
+        if (idx !== -1) this.providers[idx] = saved;
+      } else {
+        this.providers.push(saved);
+      }
+
+      this.closeEditor();
+      this.renderProviders();
+      this.syncProviderSelects();
+      this.syncModels();
+      this.clearResults();
+    } catch (error) {
+      $('settingsError').textContent = sanitizeError(error.message, [$('providerApiKey').value]);
+      $('settingsError').classList.remove('hidden');
+    }
+  }
+
+  removeProvider(id) {
+    if (this.providers.length <= 1) return;
+    this.providers = this.providers.filter(p => p.id !== id);
+    if (this.llmProviderId === id) this.llmProviderId = this.providers[0].id;
+    if (this.evaluationProviderId === id) this.evaluationProviderId = this.providers[0].id;
+    if (this.editingProviderId === id) this.closeEditor();
+    this.renderProviders();
+    this.syncProviderSelects();
+    this.syncModels();
+    this.clearResults();
   }
 
   updateKeyPreviews() {
@@ -77,24 +230,20 @@ export class SettingsPanel {
 
   read() {
     const raw = Object.fromEntries(fields.filter(field => $(field)).map(field => [field, $(field).type === 'checkbox' ? $(field).checked : $(field).value]));
+    if (!this.providers.length) throw new Error('Add at least one provider.');
     if (!parseLanguages(raw.languages).length) throw new Error('Enter at least one valid language, such as pt,en.');
-    if (!raw.llmBaseUrl.trim() || !raw.evaluationBaseUrl.trim()) throw new Error('Enter the base URL of each connection.');
     if (!raw.expansionModel.trim() || /(^|\/)jev(?:-|$)/i.test(raw.expansionModel.trim())) throw new Error('Enter a chat model to generate searches.');
     if (!raw.jevModel.trim()) throw new Error('Enter the evaluation model.');
-    return normalizeSettings(raw);
-  }
-
-  syncPresets() {
-    $('llmPreset').value = Object.entries(LLM_PRESETS).find(([, preset]) => preset.baseUrl === $('llmBaseUrl').value.replace(/\/+$/, ''))?.[0] || 'custom';
-    $('evaluationPreset').value = Object.entries(EVALUATION_PRESETS).find(([, preset]) => preset.baseUrl === $('evaluationBaseUrl').value.replace(/\/+$/, '') && preset.protocol === $('evaluationProtocol').value)?.[0] || 'custom';
-    this.syncModels();
+    const combined = applyProvidersToSettings(raw, this.providers, this.llmProviderId, this.evaluationProviderId);
+    return normalizeSettings(combined);
   }
 
   syncModels() {
     for (const kind of ['llm', 'evaluation']) {
       const input = $(kind === 'llm' ? 'expansionModel' : 'jevModel');
       const choice = $(`${kind}ModelChoice`);
-      const models = modelsForConnection(this.models.catalog, $(`${kind}BaseUrl`).value, kind === 'llm' ? 'chat' : $('evaluationProtocol').value);
+      const baseUrl = this.effectiveBaseUrl(kind);
+      const models = modelsForConnection(this.models.catalog, baseUrl, kind === 'llm' ? 'chat' : $('evaluationProtocol').value);
       const custom = document.createElement('option');
       custom.value = '';
       custom.textContent = 'Custom name';
@@ -114,7 +263,8 @@ export class SettingsPanel {
   syncModelNotice(kind) {
     const input = $(kind === 'llm' ? 'expansionModel' : 'jevModel');
     const notice = $(`${kind}ModelNotice`);
-    const status = modelStatus(this.models.catalog, $(`${kind}BaseUrl`).value, input.value.trim(), kind === 'llm' ? 'chat' : $('evaluationProtocol').value);
+    const baseUrl = this.effectiveBaseUrl(kind);
+    const status = modelStatus(this.models.catalog, baseUrl, input.value.trim(), kind === 'llm' ? 'chat' : $('evaluationProtocol').value);
     notice.classList.toggle('hidden', !status);
     notice.textContent = status ? `"${input.value.trim()}" is no longer available from this provider. Consider switching to "${status.replacement}".` : '';
   }
@@ -143,25 +293,12 @@ export class SettingsPanel {
     $('youtubeKey').required = official;
   }
 
-  applyPreset(kind, name) {
-    const preset = (kind === 'llm' ? LLM_PRESETS : EVALUATION_PRESETS)[name];
-    if (!preset) return;
-    const base = $(`${kind}BaseUrl`);
-    try { if (new URL(base.value).origin !== new URL(preset.baseUrl).origin) $(`${kind}ApiKey`).value = ''; }
-    catch { $(`${kind}ApiKey`).value = ''; }
-    base.value = preset.baseUrl;
-    $(kind === 'llm' ? 'expansionModel' : 'jevModel').value = preset.model;
-    if (kind === 'evaluation') $('evaluationProtocol').value = preset.protocol;
-    this.syncPresets();
-    this.clearResults();
-  }
-
   // A model from the catalog fixes its call format, so the user does not have to pick it.
   syncProtocolFromCatalog() {
-    const protocol = inferEvaluationProtocol(this.models.catalog, $('evaluationBaseUrl').value, $('jevModel').value);
+    const protocol = inferEvaluationProtocol(this.models.catalog, this.effectiveBaseUrl('evaluation'), $('jevModel').value);
     if (!protocol || $('evaluationProtocol').value === protocol) return;
     $('evaluationProtocol').value = protocol;
-    this.syncPresets();
+    this.syncModels();
   }
 
   clearResults() {
@@ -211,7 +348,7 @@ export class SettingsPanel {
       const protocol = results.find(result => result.id === 'evaluation')?.protocol;
       if (protocol && protocol !== settings.evaluationProtocol) {
         $('evaluationProtocol').value = protocol;
-        this.syncPresets();
+        this.syncModels();
       }
       $('connectionResults').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (error) {
@@ -231,6 +368,35 @@ export class SettingsPanel {
   install() {
     this.loadModels();
     $('refreshModels').addEventListener('click', () => this.refreshModels());
+    $('addProvider')?.addEventListener('click', () => this.openEditor(null));
+    $('cancelProviderEdit')?.addEventListener('click', () => this.closeEditor());
+    $('saveProviderEdit')?.addEventListener('click', () => this.saveEditor());
+    $('providerPreset')?.addEventListener('change', () => {
+      const preset = PROVIDER_PRESETS[$('providerPreset').value];
+      if (!preset) return;
+      if (!this.editingProviderId || !$('providerName').value.trim()) $('providerName').value = preset.label;
+      if (preset.baseUrl) $('providerBaseUrl').value = preset.baseUrl;
+    });
+
+    $('llmProviderSelect')?.addEventListener('change', () => {
+      this.llmProviderId = $('llmProviderSelect').value;
+      const provider = this.getProvider(this.llmProviderId);
+      const preset = PROVIDER_PRESETS[provider?.preset];
+      if (preset?.defaultChatModel && !$('expansionModel').value.trim()) $('expansionModel').value = preset.defaultChatModel;
+      this.syncModels();
+      this.clearResults();
+    });
+
+    $('evaluationProviderSelect')?.addEventListener('change', () => {
+      this.evaluationProviderId = $('evaluationProviderSelect').value;
+      const provider = this.getProvider(this.evaluationProviderId);
+      const preset = PROVIDER_PRESETS[provider?.preset];
+      if (preset?.defaultProtocol) $('evaluationProtocol').value = preset.defaultProtocol;
+      if (preset?.defaultEvaluationModel && !$('jevModel').value.trim()) $('jevModel').value = preset.defaultEvaluationModel;
+      this.syncModels();
+      this.clearResults();
+    });
+
     for (const kind of ['llm', 'evaluation']) {
       const input = $(kind === 'llm' ? 'expansionModel' : 'jevModel');
       const choice = $(`${kind}ModelChoice`);
@@ -245,16 +411,8 @@ export class SettingsPanel {
         if (kind === 'evaluation') this.syncProtocolFromCatalog();
       });
     }
-    $('llmPreset').addEventListener('change', () => this.applyPreset('llm', $('llmPreset').value));
-    $('evaluationPreset').addEventListener('change', () => this.applyPreset('evaluation', $('evaluationPreset').value));
-    $('resetLlmBase').addEventListener('click', () => {
-      this.applyPreset('llm', 'openai');
-    });
-    $('resetEvaluationBase').addEventListener('click', () => {
-      const name = $('evaluationPreset').value !== 'custom' ? $('evaluationPreset').value : Object.entries(EVALUATION_PRESETS).find(([, preset]) => preset.protocol === $('evaluationProtocol').value)?.[0];
-      this.applyPreset('evaluation', name);
-    });
-    ['llmBaseUrl', 'evaluationBaseUrl', 'evaluationProtocol'].forEach(id => $(id).addEventListener('input', () => this.syncPresets()));
+
+    $('evaluationProtocol').addEventListener('change', () => this.syncModels());
     $('youtubeMode').addEventListener('change', () => this.syncYouTube());
     $('settingsForm').addEventListener('input', () => this.clearResults());
     $('testConnections').addEventListener('click', () => this.test());

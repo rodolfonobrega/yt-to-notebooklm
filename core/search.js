@@ -1,4 +1,5 @@
 import { normalizeBaseUrl, LLM_PRESETS, EVALUATION_PRESETS } from './connections.js';
+import { ensureProviders, applyProvidersToSettings } from './providers-store.js';
 
 export const VIDEO_ID_PATTERN = /^[a-zA-Z0-9_-]{11}$/;
 
@@ -36,7 +37,7 @@ export function normalizeSettings(raw = {}) {
   const jevModel = !rawJev || (raw.settingsVersion === 2 && rawJev === 'typesafe/jev-1.13')
     ? DEFAULT_SETTINGS.jevModel
     : rawJev;
-  return {
+  const base = {
     settingsVersion: 3,
     llmBaseUrl: normalizeBaseUrl(raw.llmBaseUrl || (legacy ? LLM_PRESETS.openrouter.baseUrl : value.llmBaseUrl)),
     llmApiKey: String(raw.llmApiKey ?? (legacy ? raw.openRouterKey : value.llmApiKey) ?? '').trim(),
@@ -56,6 +57,11 @@ export function normalizeSettings(raw = {}) {
     captionedOnly: value.captionedOnly !== false,
     notebookUrl: parseNotebookUrl(value.notebookUrl) || ''
   };
+  if (Array.isArray(raw.providers) && raw.providers.length) {
+    const { providers, llmProviderId, evaluationProviderId } = ensureProviders({ ...base, providers: raw.providers, llmProviderId: raw.llmProviderId, evaluationProviderId: raw.evaluationProviderId });
+    return applyProvidersToSettings(base, providers, llmProviderId, evaluationProviderId);
+  }
+  return base;
 }
 
 export function parseLanguages(input) {
